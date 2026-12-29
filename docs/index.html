@@ -17,8 +17,96 @@
     <h1>Дневник</h1>
     <p id="today"></p>
   </header>
-  <main>
+  <main></main>
+
+  <template id="locked">
+    <form>
+      <p class="notice" role="status"></p>
+      <label><span data-text="secret"></span>
+        <input name="secret" type="password" autocomplete="one-time-code"></label>
+      <label class="check"><input name="reveal" type="checkbox"> Покажи написаното</label>
+      <p class="error" role="alert"></p>
+      <button>Отключи</button>
+      <button type="button" class="link" data-action="forgot"></button>
+    </form>
+  </template>
+
+  <template id="lock-form">
+    <form>
+      <h2></h2>
+      <p class="notice" data-text="intro"></p>
+      <label data-part="current"><span data-text="current"></span>
+        <input name="current" type="password" autocomplete="one-time-code"></label>
+      <fieldset class="choice">
+        <legend>С какво да се отключва?</legend>
+        <label class="check"><input type="radio" name="kind" value="pin" checked> ПИН (само цифри)</label>
+        <label class="check"><input type="radio" name="kind" value="password"> Парола (букви, цифри, знаци)</label>
+      </fieldset>
+      <p class="hint" data-part="keep">Остави следващите две полета празни, ако сменяш само тайния въпрос.</p>
+      <label><span data-text="secret"></span>
+        <input name="secret" type="password" autocomplete="one-time-code"></label>
+      <label><span>Още веднъж</span>
+        <input name="again" type="password" autocomplete="one-time-code"></label>
+      <label class="check"><input name="reveal" type="checkbox"> Покажи написаното</label>
+      <h3>Таен въпрос (по желание)</h3>
+      <p class="hint">Верният отговор също отваря дневника. Избери нещо, което близките ти не знаят и няма да налучкат. Въпросът се вижда и без отключване.</p>
+      <label><span>Въпрос</span>
+        <input name="question" autocomplete="off"></label>
+      <label><span>Отговор</span>
+        <input name="answer" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p class="hint" data-part="keep-answer">Остави отговора празен, ако не сменяш въпроса.</p>
+      <p class="error" role="alert"></p>
+      <button>Запази</button>
+      <button type="button" class="link" data-action="cancel">Отказ</button>
+    </form>
+  </template>
+
+  <template id="forgot">
+    <form data-form="answer">
+      <h2>Таен въпрос</h2>
+      <p class="question"></p>
+      <label><span>Отговор</span>
+        <input name="answer" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p class="error" role="alert"></p>
+      <button>Продължи</button>
+    </form>
+    <form data-form="wipe">
+      <h2>Започни отначало</h2>
+      <p>Това <strong>изтрива завинаги всички записи</strong> в дневника на този телефон. Не може да се върне. Другите ти приложения не се засягат.</p>
+      <label><span>За да потвърдиш, напиши ИЗТРИЙ</span>
+        <input name="confirm" autocomplete="off" spellcheck="false"></label>
+      <p class="error" role="alert"></p>
+      <button class="danger">Изтрий дневника</button>
+    </form>
+    <button type="button" class="link" data-action="back">Назад</button>
+  </template>
+
+  <template id="diary">
+    <p class="notice" role="status"></p>
     <p class="empty">Още няма записи.</p>
-  </main>
+    <button type="button" class="link" data-action="change">Смяна на заключването</button>
+    <details>
+      <summary>Ръководство</summary>
+      <p>Дневникът се заключва веднага щом излезеш от него или екранът угасне.</p>
+      <p>Кратък ПИН се налучква по-лесно от дълга парола, ако някой извади данните от телефона.</p>
+      <p>Верният отговор на тайния въпрос също отваря дневника. Ако някой научи отговора, смени въпроса от „Смяна на заключването“.</p>
+      <p>Ако забравиш и паролата или ПИН-а, и отговора, записите в телефона не могат да се отворят.</p>
+      <p>Ако изтриеш данните на браузъра или приложението, записите изчезват.</p>
+    </details>
+  </template>
+
+  <template id="failed">
+    <p class="error" role="alert"></p>
+    <button type="button" data-action="retry">Опитай пак</button>
+  </template>
+
+  <template id="no-question">
+    <dialog>
+      <h2>Без таен въпрос?</h2>
+      <p>Ако забравиш паролата или ПИН-а, няма да можеш да отвориш записите в телефона.</p>
+      <button type="button" data-action="yes">Продължи без въпрос</button>
+      <button type="button" class="link" data-action="no">Назад</button>
+    </dialog>
+  </template>
 </body>
 </html>

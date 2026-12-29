@@ -3,7 +3,8 @@ import globals from 'globals'
 
 export default [
   js.configs.recommended,
-  { files: ['docs/app.js'], languageOptions: { globals: globals.browser } },
+  { files: ['docs/app.js', 'docs/vault.js'], languageOptions: { globals: globals.browser } },
   { files: ['docs/sw.js'], languageOptions: { globals: globals.serviceworker } },
   { files: ['tools/**', 'test/**', 'eslint.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['test/vault.test.js'], languageOptions: { globals: { indexedDB: 'readonly' } } },
 ]
