@@ -1,3 +1,4 @@
+import { createSaver, isEmpty, newEntry, today } from './draft.js'
 import * as vault from './vault.js'
 
 const main = document.querySelector('main')
@@ -8,6 +9,12 @@ const NAMES = {
 
 let lock // заключването, както е записано в телефона; undefined = още няма дневник
 let locksOnLeave = false
+let screen = 0 // расте при всяка смяна на екрана
+let openDate = null // денят на отворения запис
+let resume = null // къде да се върне след отключване
+const saver = createSaver(vault.saveEntry)
+const lockNow = document.getElementById('lock-now')
+const HIDES_TEXT = CSS.supports('-webkit-text-security', 'disc')
 
 class InputError extends Error {}
 
@@ -18,8 +25,12 @@ function showToday() {
 }
 
 // Сменя екрана. Старият изчезва изцяло, заедно с всичко написано в него.
-function show(name, { lockOnLeave = true } = {}) {
+function show(name, { lockOnLeave = true, opened = false } = {}) {
   main.replaceChildren(document.getElementById(name).content.cloneNode(true))
+  if (!HIDES_TEXT) for (const input of main.querySelectorAll('input.secret')) input.type = 'password'
+  screen += 1
+  openDate = null
+  lockNow.hidden = !opened
   locksOnLeave = lockOnLeave
   scrollTo(0, 0)
 }
@@ -34,9 +45,33 @@ function setNumeric(input, numeric) {
 }
 
 function revealToggle(form) {
-  const secrets = [...form.querySelectorAll('input[type="password"]')]
+  const secrets = [...form.querySelectorAll('input.secret')]
   form.elements.reveal.addEventListener('change', (event) => {
-    for (const input of secrets) input.type = event.target.checked ? 'text' : 'password'
+    for (const input of secrets) {
+      if (HIDES_TEXT) input.classList.toggle('secret', !event.target.checked)
+      else input.type = event.target.checked ? 'text' : 'password'
+    }
+  })
+}
+
+// Пита с прозорче; връща стойността на натиснатия бутон ('' = отказ)
+function ask(name, title) {
+  main.append(document.getElementById(name).content.cloneNode(true))
+  const dialog = main.querySelector('dialog')
+  if (title) dialog.querySelector('h2').textContent = title
+  return new Promise((resolve) => {
+    const done = (value) => {
+      if (!dialog.isConnected) return
+      dialog.remove()
+      resolve(value)
+    }
+    dialog.addEventListener('click', (event) => {
+      const button = event.target.closest('button')
+      if (button) done(button.value)
+    })
+    // Бутонът „назад“ на телефона затваря прозорчето = отказ
+    dialog.addEventListener('close', () => done(''))
+    dialog.showModal()
   })
 }
 
@@ -84,6 +119,7 @@ async function start() {
 }
 
 function showLocked(notice = '') {
+  if (openDate) resume = { date: openDate, on: today() }
   show('locked')
   const names = NAMES[lock.kind]
   const form = main.querySelector('form')
@@ -106,7 +142,11 @@ function showLocked(notice = '') {
       secret.focus()
       throw new InputError(NAMES[lock.kind].wrong)
     }
-    return () => showDiary(session)
+    return () => {
+      const date = resume?.on === today() ? resume.date : today()
+      resume = null
+      openDay(session, date)
+    }
   })
   secret.focus()
 }
@@ -135,21 +175,6 @@ function showForgot() {
   onAction('back', () => showLocked())
 }
 
-function askNoQuestion() {
-  main.append(document.getElementById('no-question').content.cloneNode(true))
-  const dialog = main.querySelector('dialog')
-  return new Promise((resolve) => {
-    onAction('yes', () => { dialog.close('yes') })
-    onAction('no', () => dialog.close('no'))
-    dialog.addEventListener('close', () => {
-      const yes = dialog.returnValue === 'yes'
-      dialog.remove()
-      resolve(yes)
-    })
-    dialog.showModal()
-  })
-}
-
 function readChoice({ kind, secret, again, question, answer }, mode) {
   const choice = { kind: kind.value, question: question.value.trim() }
   const names = NAMES[choice.kind]
@@ -173,7 +198,7 @@ function readChoice({ kind, secret, again, question, answer }, mode) {
 
 // mode: create = първо отваряне, change = от отворен дневник, recover = след верен таен отговор
 function showLockForm(mode, raw, session) {
-  show('lock-form', { lockOnLeave: mode !== 'create' })
+  show('lock-form', { lockOnLeave: mode !== 'create', opened: mode === 'change' })
   const form = main.querySelector('form')
   const fields = form.elements
   main.querySelector('h2').textContent = {
@@ -223,7 +248,7 @@ function showLockForm(mode, raw, session) {
       key = await vault.openWithSecret(latest, fields.current.value)
       if (!key) throw new InputError(NAMES[lock.kind].wrong)
     }
-    if (!choice.question && (mode === 'create' || lock.question) && !await askNoQuestion()) return
+    if (!choice.question && (mode === 'create' || lock.question) && await ask('no-question') !== 'yes') return
     // Заключил се е, докато се е проверявало: нищо не се сменя
     if (!form.isConnected) return
     const result = mode === 'create'
@@ -234,22 +259,228 @@ function showLockForm(mode, raw, session) {
     navigator.storage?.persist?.().catch(console.error)
     const notice = mode === 'create' ? '' : 'Заключването е сменено.'
     if (!form.isConnected) showLocked(notice)
-    return () => showDiary(result.session, notice)
+    return () => (mode === 'change'
+      ? showDiary(result.session, notice)
+      : openDay(result.session, today(), notice))
   })
 }
 
-function showDiary(session, notice = '') {
-  if (document.hidden) return showLocked(notice)
-  show('diary')
-  main.querySelector('.notice').textContent = notice
-  onAction('change', () => showLockForm('change', undefined, session))
+const asDate = (date) => new Date(`${date}T12:00`)
+const dayName = (date) => new Intl.DateTimeFormat('bg-BG', {
+  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+}).format(asDate(date))
+
+const DAMAGED = (count) => (count === 1
+  ? '1 запис е повреден и не може да се отвори. Не е изтрит.'
+  : `${count} записа са повредени и не могат да се отворят. Не са изтрити.`)
+const NOT_SAVED = 'Не успях да запазя последното написано. Не затваряй дневника; ще опитам пак.'
+
+// Всички записи, заедно с още незаписаните, ако паметта е отказала
+async function readEntries(session) {
+  await saver.flush().catch(console.error)
+  const { entries, damaged } = await vault.loadEntries(session)
+  const byId = new Map(entries.map((entry) => [entry.id, entry]))
+  for (const entry of saver.unsaved()) byId.set(entry.id, entry)
+  return { entries: [...byId.values()], damaged }
 }
+
+// Чете записите и показва екрана, само ако междувременно не е сменен или заключен
+async function withEntries(session, work) {
+  const from = screen
+  let data
+  try {
+    data = await readEntries(session)
+  } catch (problem) {
+    console.error(problem)
+    if (from !== screen) return
+    show('failed')
+    main.querySelector('.error').textContent =
+      'Записите не могат да се прочетат. Нищо не е изтрито. Опитай пак.'
+    onAction('retry', () => withEntries(session, work))
+    return
+  }
+  if (from !== screen) return
+  if (document.hidden) return showLocked()
+  work(data)
+}
+
+function showDiary(session, notice = '') {
+  return withEntries(session, ({ entries, damaged }) => {
+    show('diary', { opened: true })
+    main.querySelector('.notice').textContent = notice
+    const problems = []
+    if (damaged.length) problems.push(DAMAGED(damaged.length))
+    if (saver.unsaved().length) problems.push(NOT_SAVED)
+    main.querySelector('.error').textContent = problems.join(' ')
+    if (entries.length || damaged.length) main.querySelector('.empty').remove()
+    const list = main.querySelector('.days')
+    for (const entry of entries.sort((a, b) => b.date.localeCompare(a.date))) {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = dayName(entry.date) +
+        (entry.mood.value === null ? '' : ` · настроение ${entry.mood.value}`)
+      button.addEventListener('click', () => openDay(session, entry.date))
+      list.appendChild(document.createElement('li')).append(button)
+    }
+    onAction('today', () => openDay(session, today()))
+    onAction('change', () => showLockForm('change', undefined, session))
+  })
+}
+
+function openDay(session, date, notice = '') {
+  return withEntries(session, ({ entries, damaged }) => {
+    const found = entries.find((entry) => entry.date === date)
+    const problems = damaged.length ? [DAMAGED(damaged.length)] : []
+    if (saver.unsaved().length) problems.push(NOT_SAVED)
+    const warning = problems.join(' ')
+    showEntry(session, found ?? newEntry(date), { stored: Boolean(found), notice, warning })
+  })
+}
+
+function showEntry(session, entry, { stored, notice, warning }) {
+  show('entry', { opened: true })
+  openDate = entry.date
+  const form = main.querySelector('form')
+  const fields = form.elements
+  const saved = main.querySelector('[data-part="saved"]')
+  const error = main.querySelector('.error')
+  const remove = main.querySelector('[data-action="delete"]')
+  main.querySelector('.notice').textContent = notice
+  error.textContent = warning
+  remove.hidden = !stored
+
+  const showDate = () => {
+    fields.date.value = entry.date
+    main.querySelector('[data-part="weekday"]').textContent = dayName(entry.date)
+  }
+  showDate()
+
+  let changes = 0
+  async function keep() {
+    if (!stored && isEmpty(entry)) return
+    stored = true
+    remove.hidden = false
+    const change = ++changes
+    saved.textContent = 'Запазва се…'
+    try {
+      await saver.put(session, entry)
+      if (change !== changes) return
+      saved.textContent = 'Запазено.'
+      error.textContent = warning
+    } catch (problem) {
+      if (problem instanceof vault.DiaryChangedError) {
+        saver.clear()
+        return start()
+      }
+      console.error(problem)
+      saved.textContent = ''
+      error.textContent = NOT_SAVED
+    }
+  }
+
+  for (const key of ['gave', 'took']) {
+    fields[key].value = entry[key].text
+    fields[key].addEventListener('input', () => {
+      entry[key].text = fields[key].value
+      keep()
+    })
+  }
+
+  for (const key of ['gave', 'took', 'mood']) {
+    const box = fields[`${key}-private`]
+    const hint = box.closest('section').querySelector('[data-part="mic"]')
+    box.checked = entry[key].private
+    if (hint) hint.hidden = !box.checked
+    box.addEventListener('change', () => {
+      entry[key].private = box.checked
+      if (hint) hint.hidden = !box.checked
+      keep()
+    })
+  }
+
+  const moods = main.querySelector('.mood')
+  const showMood = () => {
+    for (const button of moods.children) {
+      button.setAttribute('aria-pressed', String(Number(button.textContent) === entry.mood.value))
+    }
+  }
+  for (let value = 1; value <= 10; value += 1) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = value
+    button.addEventListener('click', () => {
+      entry.mood.value = entry.mood.value === value ? null : value
+      showMood()
+      keep()
+    })
+    moods.append(button)
+  }
+  showMood()
+
+  // Натискане на Enter в полето за дата не бива да презарежда страницата
+  form.addEventListener('submit', (event) => event.preventDefault())
+
+  fields.date.addEventListener('change', () => {
+    const date = fields.date.value
+    if (!date) return showDate()
+    if (date === entry.date) return
+    withEntries(session, async ({ entries }) => {
+      const other = entries.find((item) => item.date === date && item.id !== entry.id)
+      if (other) {
+        return openDay(session, date, stored
+          ? `За тази дата вече има запис и отворих него. Другият остава за ${dayName(entry.date)}`
+          : '')
+      }
+      if (!stored && isEmpty(entry)) {
+        entry.date = openDate = date
+        return showDate()
+      }
+      const from = screen
+      const choice = await ask('move-entry', dayName(date))
+      if (from !== screen) return
+      if (choice === 'new') return openDay(session, date)
+      if (choice !== 'move') return showDate()
+      entry.date = openDate = date
+      showDate()
+      keep()
+    })
+  })
+
+  onAction('days', () => showDiary(session))
+  onAction('delete', async () => {
+    const from = screen
+    const answer = await ask('delete-entry', `Да изтрия ли записа за ${dayName(entry.date)}?`)
+    if (answer !== 'yes' || from !== screen) return
+    remove.disabled = true
+    try {
+      await saver.drop(entry.id)
+      await vault.deleteEntry(session, entry.id)
+    } catch (problem) {
+      if (problem instanceof vault.DiaryChangedError) return start()
+      console.error(problem)
+      error.textContent = 'Записът не можа да бъде изтрит. Опитай пак.'
+      remove.disabled = false
+      return
+    }
+    if (from === screen) showDiary(session, 'Записът е изтрит.')
+  })
+}
+
+lockNow.addEventListener('click', () => showLocked())
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && locksOnLeave) showLocked()
+  // Ако нещо още чака да се запише
+  saver.flush().catch(console.error)
   // Приложението може да стои отворено през полунощ
   showToday()
 })
+
+// Опит текстът да се скрие, преди телефонът да „снима“ екрана за последните приложения
+const veil = (on) => document.documentElement.classList.toggle('veiled', on)
+addEventListener('blur', () => veil(true))
+addEventListener('focus', () => veil(false))
+addEventListener('pointerdown', () => veil(false))
 
 showToday()
 start()

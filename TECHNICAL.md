@@ -12,16 +12,24 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - IndexedDB `dnevnik-db`, version 1. `meta['lock']` = `{diaryId, kind: 'pin'|'password', secret, question, answer}`; `entries` rows = `{id, iv, data}` (random id; the date is inside the ciphertext).
 - A random AES-256-GCM key encrypts entries (AAD `diaryId:id`). That key is stored only wrapped: `secret` by the password/PIN, `answer` by the normalized secret answer (or `null`). Wrapping: PBKDF2-SHA256, `ITERATIONS` (stored per wrap, so it can be raised later) + AES-GCM. The question is plaintext (shown before unlocking). Changing the lock re-wraps the key; entries are untouched.
 - All writes are single transactions. `createDiary` refuses if any lock or entry exists. Entry/lock writes check `diaryId`, so an old window cannot write into a wiped/new diary (`DiaryChangedError`).
-- API for step 3: `saveEntry(session, entry)` (no `id` = new), `loadEntries(session)` returns `{entries, damaged}` (show `damaged`, never ignore it), `deleteEntry(session, id)`. No entry UI yet.
+- `saveEntry(session, entry)` (no `id` = new), `loadEntries(session)` returns `{entries, damaged}` (show `damaged`, never ignore it), `deleteEntry(session, id)`.
+
+## Evening entry (`docs/draft.js`, `docs/app.js`)
+- Entry: `{id, date: 'YYYY-MM-DD' (local), gave: {text, private}, took: {text, private}, mood: {value: 1..10|null, private}}`. Steps 4/5 use this shape.
+- One entry per date (owner). Not enforced by storage; the UI opens the existing one. A damaged row has an unreadable date, so a new entry for that date is possible; the damaged row stays.
+- `createSaver`: every input is saved at once, one write at a time, latest wins; a failed write stays in memory (also while locked) and is retried. Delete goes through `saver.drop` first. All reads go through `readEntries` (flush + merge unsaved).
+- A never-saved empty entry is not stored. Erasing all text of a saved one keeps it (only „Изтрий записа“ deletes).
+- After unlock: today's entry; or the entry that was open when it locked, if that was the same calendar day.
+- Changing the date: an existing entry for it is opened; otherwise, if something is written, a dialog asks move / new empty / cancel. No limit on dates (past or future).
 
 ## Screens (`docs/app.js`)
-- Each screen is a `<template>` in `index.html`; `show()` replaces the whole `<main>`. On `visibilitychange` → hidden, every screen except first setup is replaced by the lock screen synchronously. `onSubmit` drops results of a screen that is no longer shown.
-- **Step 3 must** save the unfinished text before/at locking (promised to the owner): save while typing, and start a final `saveEntry` with the captured session in the hidden handler.
-- Secret fields use `autocomplete="one-time-code"` to keep the browser from offering to save them (not verified on the phone).
+- Each screen is a `<template>` in `index.html`; `show()` replaces the whole `<main>` and bumps `screen`, so late async results are dropped. „Заключи“ (header) is shown on unlocked screens. On `visibilitychange` → hidden, every screen except first setup is replaced by the lock screen synchronously. `onSubmit` drops results of a screen that is no longer shown.
+- Unfinished text survives the automatic lock (promised to the owner): it is saved while typing.
+- Secret fields are `type="text"` + class `secret` (`-webkit-text-security`; falls back to `type=password`). With `type=password` the owner's phone browser offered to save the PIN despite `autocomplete="one-time-code"`. Not yet verified on the phone. Trade-off: the keyboard may learn a letter password.
 
 ## Accepted limitations
 - A short PIN can be brute-forced offline if someone extracts the phone data (in `SPEC.md`). The secret answer is a second key (owner's decision, 2026-12-29).
-- Android may show a preview of the open diary in the recent-apps list; a web app cannot block it reliably. Check on the phone.
+- Android shows a preview of the open diary in the recent-apps list (confirmed by the owner). Mitigations: „Заключи“ button (reliable); `.veiled` on window `blur` (opacity 0; may not run before the snapshot, not verified on the phone).
 
 ## Offline and updates
 - `sw.js` precaches `FILES` and serves cache-first. Cache name `dnevnik-<hash of docs/ except sw.js>`.
@@ -41,4 +49,4 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 PIN is digits only. `ITERATIONS` = 1,000,000 (delay per attempt). No limit on attempts, lengths or entries.
 
 ## In-app guide
-„Ръководство“ in the open diary (template `diary` in `index.html`).
+„Ръководство“ on the „Всички дни“ screen (template `diary` in `index.html`).

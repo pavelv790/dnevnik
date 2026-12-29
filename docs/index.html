@@ -15,6 +15,7 @@
 <body>
   <header>
     <h1>Дневник</h1>
+    <button type="button" id="lock-now" hidden>Заключи</button>
     <p id="today"></p>
   </header>
   <main></main>
@@ -23,7 +24,7 @@
     <form>
       <p class="notice" role="status"></p>
       <label><span data-text="secret"></span>
-        <input name="secret" type="password" autocomplete="one-time-code"></label>
+        <input name="secret" type="text" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <label class="check"><input name="reveal" type="checkbox"> Покажи написаното</label>
       <p class="error" role="alert"></p>
       <button>Отключи</button>
@@ -36,7 +37,7 @@
       <h2></h2>
       <p class="notice" data-text="intro"></p>
       <label data-part="current"><span data-text="current"></span>
-        <input name="current" type="password" autocomplete="one-time-code"></label>
+        <input name="current" type="text" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <fieldset class="choice">
         <legend>С какво да се отключва?</legend>
         <label class="check"><input type="radio" name="kind" value="pin" checked> ПИН (само цифри)</label>
@@ -44,9 +45,9 @@
       </fieldset>
       <p class="hint" data-part="keep">Остави следващите две полета празни, ако сменяш само тайния въпрос.</p>
       <label><span data-text="secret"></span>
-        <input name="secret" type="password" autocomplete="one-time-code"></label>
+        <input name="secret" type="text" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <label><span>Още веднъж</span>
-        <input name="again" type="password" autocomplete="one-time-code"></label>
+        <input name="again" type="text" class="secret" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
       <label class="check"><input name="reveal" type="checkbox"> Покажи написаното</label>
       <h3>Таен въпрос (по желание)</h3>
       <p class="hint">Верният отговор също отваря дневника. Избери нещо, което близките ти не знаят и няма да налучкат. Въпросът се вижда и без отключване.</p>
@@ -83,16 +84,57 @@
 
   <template id="diary">
     <p class="notice" role="status"></p>
+    <p class="error" role="alert"></p>
+    <button type="button" data-action="today">Запис за днес</button>
     <p class="empty">Още няма записи.</p>
+    <ul class="days"></ul>
     <button type="button" class="link" data-action="change">Смяна на заключването</button>
     <details>
       <summary>Ръководство</summary>
+      <p>След отключване се отваря записът за днес. „Всички дни“ показва списъка; докосни ден, за да го отвориш и поправиш.</p>
+      <p>Записът се пази сам, докато пишеш, и само в този телефон. Няма бутон за запазване.</p>
+      <p>Всяка дата има един запис. За допълване отвори деня и пиши нататък.</p>
+      <p>Датата горе в записа се сменя с докосване. Ако за новата дата още няма запис, дневникът пита дали да премести написаното там.</p>
+      <p>Настроението се избира с едно докосване; второ докосване на същото число го маха.</p>
+      <p>„Само за мен“ отбелязва отговор като личен. Пиши го с пръсти: микрофонът на клавиатурата праща гласа към Google.</p>
+      <p>Триенето на запис пита за потвърждение и не може да се върне.</p>
       <p>Дневникът се заключва веднага щом излезеш от него или екранът угасне.</p>
+      <p>Телефонът може да покаже последния екран в списъка с последните приложения. Натисни „Заключи“, преди да излезеш, за да се вижда само заключеният екран.</p>
       <p>Кратък ПИН се налучква по-лесно от дълга парола, ако някой извади данните от телефона.</p>
       <p>Верният отговор на тайния въпрос също отваря дневника. Ако някой научи отговора, смени въпроса от „Смяна на заключването“.</p>
       <p>Ако забравиш и паролата или ПИН-а, и отговора, записите в телефона не могат да се отворят.</p>
       <p>Ако изтриеш данните на браузъра или приложението, записите изчезват.</p>
     </details>
+  </template>
+
+  <template id="entry">
+    <form>
+      <button type="button" class="link" data-action="days">Всички дни</button>
+      <p class="notice" role="status"></p>
+      <label><span>За кой ден е записът</span>
+        <input name="date" type="date" required></label>
+      <p class="hint" data-part="weekday"></p>
+      <section>
+        <label><span>Какво ми даде сили днес?</span>
+          <textarea name="gave" rows="3"></textarea></label>
+        <label class="check"><input type="checkbox" name="gave-private"> Само за мен</label>
+        <p class="hint" data-part="mic" hidden>Пиши с пръсти: микрофонът на клавиатурата праща гласа към Google.</p>
+      </section>
+      <section>
+        <label><span>Какво ми ги отне?</span>
+          <textarea name="took" rows="3"></textarea></label>
+        <label class="check"><input type="checkbox" name="took-private"> Само за мен</label>
+        <p class="hint" data-part="mic" hidden>Пиши с пръсти: микрофонът на клавиатурата праща гласа към Google.</p>
+      </section>
+      <section>
+        <p id="mood-question">Настроение от 1 до 10?</p>
+        <div class="mood" role="group" aria-labelledby="mood-question"></div>
+        <label class="check"><input type="checkbox" name="mood-private"> Само за мен</label>
+      </section>
+      <p class="hint" data-part="saved" role="status"></p>
+      <p class="error" role="alert"></p>
+      <button type="button" class="link" data-action="delete">Изтрий записа</button>
+    </form>
   </template>
 
   <template id="failed">
@@ -104,8 +146,27 @@
     <dialog>
       <h2>Без таен въпрос?</h2>
       <p>Ако забравиш паролата или ПИН-а, няма да можеш да отвориш записите в телефона.</p>
-      <button type="button" data-action="yes">Продължи без въпрос</button>
-      <button type="button" class="link" data-action="no">Назад</button>
+      <button type="button" value="yes">Продължи без въпрос</button>
+      <button type="button" class="link" value="">Назад</button>
+    </dialog>
+  </template>
+
+  <template id="move-entry">
+    <dialog>
+      <h2></h2>
+      <p>За тази дата още няма запис. Какво да стане с написаното?</p>
+      <button type="button" value="move">Премести го на новата дата</button>
+      <button type="button" value="new">Остави го и отвори празен запис</button>
+      <button type="button" class="link" value="">Отказ</button>
+    </dialog>
+  </template>
+
+  <template id="delete-entry">
+    <dialog>
+      <h2></h2>
+      <p>Изтритото не може да се върне.</p>
+      <button type="button" class="danger" value="yes">Изтрий</button>
+      <button type="button" class="link" value="">Отказ</button>
     </dialog>
   </template>
 </body>
