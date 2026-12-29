@@ -143,14 +143,25 @@ export const wipeDiary = () => transaction('readwrite', (meta, entries) => {
 
 const boundTo = (diaryId, id) => encoder.encode(`${diaryId}:${id}`)
 
-// entry е обикновен обект; без id се създава нов запис. Датата също е вътре в шифъра.
-export async function saveEntry({ diaryId, key }, entry) {
-  const saved = { ...entry, id: entry.id ?? crypto.randomUUID() }
+async function seal({ diaryId, key }, id, value) {
   const iv = randomBytes(12)
   const data = await crypto.subtle.encrypt(
-    { name: 'AES-GCM', iv, additionalData: boundTo(diaryId, saved.id) },
-    key, encoder.encode(JSON.stringify(saved)))
-  await writeIfSame(diaryId, (meta, entries) => entries.put({ id: saved.id, iv, data }))
+    { name: 'AES-GCM', iv, additionalData: boundTo(diaryId, id) },
+    key, encoder.encode(JSON.stringify(value)))
+  return { iv, data }
+}
+
+async function unseal({ diaryId, key }, id, { iv, data }) {
+  const plain = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv, additionalData: boundTo(diaryId, id) }, key, data)
+  return JSON.parse(decoder.decode(plain))
+}
+
+// entry е обикновен обект; без id се създава нов запис. Датата също е вътре в шифъра.
+export async function saveEntry(session, entry) {
+  const saved = { ...entry, id: entry.id ?? crypto.randomUUID() }
+  const sealed = await seal(session, saved.id, saved)
+  await writeIfSame(session.diaryId, (meta, entries) => entries.put({ id: saved.id, ...sealed }))
   return saved
 }
 
@@ -158,17 +169,32 @@ export const deleteEntry = ({ diaryId }, id) =>
   writeIfSame(diaryId, (meta, entries) => entries.delete(id))
 
 // Повреден запис не се премълчава и не пречи на останалите: id-то му се връща в damaged
-export async function loadEntries({ diaryId, key }) {
+export async function loadEntries(session) {
   const rows = await transaction('readonly', (meta, entries) => entries.getAll())
   const result = { entries: [], damaged: [] }
-  for (const { id, iv, data } of rows) {
+  for (const row of rows) {
     try {
-      const plain = await crypto.subtle.decrypt(
-        { name: 'AES-GCM', iv, additionalData: boundTo(diaryId, id) }, key, data)
-      result.entries.push(JSON.parse(decoder.decode(plain)))
+      result.entries.push(await unseal(session, row.id, row))
     } catch {
-      result.damaged.push(id)
+      result.damaged.push(row.id)
     }
   }
   return result
+}
+
+// Въпросите също са лични, затова и те се шифроват
+export async function saveQuestions(session, questions) {
+  const sealed = await seal(session, 'questions', questions)
+  await writeIfSame(session.diaryId, (meta) => meta.put(sealed, 'questions'))
+}
+
+// questions: null = още не са сменяни (или са повредени, тогава damaged е true)
+export async function loadQuestions(session) {
+  const row = await transaction('readonly', (meta) => meta.get('questions'))
+  if (!row) return { questions: null, damaged: false }
+  try {
+    return { questions: await unseal(session, 'questions', row), damaged: false }
+  } catch {
+    return { questions: null, damaged: true }
+  }
 }

@@ -1,4 +1,6 @@
-import { createSaver, isEmpty, newEntry, today } from './draft.js'
+import {
+  applyQuestions, cleanTitle, createSaver, DEFAULT_QUESTIONS, isEmpty, newEntry, today, upgradeEntry,
+} from './draft.js'
 import * as vault from './vault.js'
 
 const main = document.querySelector('main')
@@ -13,10 +15,19 @@ let screen = 0 // расте при всяка смяна на екрана
 let openDate = null // денят на отворения запис
 let resume = null // къде да се върне след отключване
 const saver = createSaver(vault.saveEntry)
+const questionSaver = createSaver((session, { questions }) => vault.saveQuestions(session, questions))
 const lockNow = document.getElementById('lock-now')
 const HIDES_TEXT = CSS.supports('-webkit-text-security', 'disc')
 
 class InputError extends Error {}
+
+const copyOf = (name) => document.getElementById(name).content.cloneNode(true)
+
+// Дневникът е изтрит: чакащото за него няма къде да се запише
+function forgetUnsaved() {
+  saver.clear()
+  questionSaver.clear()
+}
 
 function showToday() {
   document.getElementById('today').textContent = new Intl.DateTimeFormat('bg-BG', {
@@ -26,7 +37,7 @@ function showToday() {
 
 // Сменя екрана. Старият изчезва изцяло, заедно с всичко написано в него.
 function show(name, { lockOnLeave = true, opened = false } = {}) {
-  main.replaceChildren(document.getElementById(name).content.cloneNode(true))
+  main.replaceChildren(copyOf(name))
   if (!HIDES_TEXT) for (const input of main.querySelectorAll('input.secret')) input.type = 'password'
   screen += 1
   openDate = null
@@ -56,7 +67,7 @@ function revealToggle(form) {
 
 // Пита с прозорче; връща стойността на натиснатия бутон ('' = отказ)
 function ask(name, title) {
-  main.append(document.getElementById(name).content.cloneNode(true))
+  main.append(copyOf(name))
   const dialog = main.querySelector('dialog')
   if (title) dialog.querySelector('h2').textContent = title
   return new Promise((resolve) => {
@@ -170,6 +181,7 @@ function showForgot() {
       throw new InputError('Нищо не е изтрито. Напиши думата ИЗТРИЙ, за да потвърдиш.')
     }
     await vault.wipeDiary()
+    forgetUnsaved()
     await start()
   })
   onAction('back', () => showLocked())
@@ -273,15 +285,31 @@ const dayName = (date) => new Intl.DateTimeFormat('bg-BG', {
 const DAMAGED = (count) => (count === 1
   ? '1 запис е повреден и не може да се отвори. Не е изтрит.'
   : `${count} записа са повредени и не могат да се отворят. Не са изтрити.`)
+const QUESTIONS_DAMAGED =
+  'Твоите въпроси не могат да се прочетат и виждаш първоначалните три. Записите не са засегнати.'
 const NOT_SAVED = 'Не успях да запазя последното написано. Не затваряй дневника; ще опитам пак.'
 
-// Всички записи, заедно с още незаписаните, ако паметта е отказала
+const problemsIn = ({ damaged, questionsDamaged }) => [
+  damaged.length && DAMAGED(damaged.length),
+  questionsDamaged && QUESTIONS_DAMAGED,
+  (saver.unsaved().length || questionSaver.unsaved().length) && NOT_SAVED,
+].filter(Boolean).join(' ')
+
+// Всички записи и въпросите, заедно с още незаписаното, ако паметта е отказала
 async function readEntries(session) {
   await saver.flush().catch(console.error)
+  await questionSaver.flush().catch(console.error)
   const { entries, damaged } = await vault.loadEntries(session)
+  const stored = await vault.loadQuestions(session)
+  const [unsaved] = questionSaver.unsaved()
   const byId = new Map(entries.map((entry) => [entry.id, entry]))
   for (const entry of saver.unsaved()) byId.set(entry.id, entry)
-  return { entries: [...byId.values()], damaged }
+  return {
+    entries: [...byId.values()].map(upgradeEntry),
+    damaged,
+    questions: unsaved?.questions ?? stored.questions ?? structuredClone(DEFAULT_QUESTIONS),
+    questionsDamaged: stored.damaged && !unsaved,
+  }
 }
 
 // Чете записите и показва екрана, само ако междувременно не е сменен или заключен
@@ -305,36 +333,190 @@ async function withEntries(session, work) {
 }
 
 function showDiary(session, notice = '') {
-  return withEntries(session, ({ entries, damaged }) => {
+  return withEntries(session, (data) => {
+    const { entries, damaged } = data
     show('diary', { opened: true })
     main.querySelector('.notice').textContent = notice
-    const problems = []
-    if (damaged.length) problems.push(DAMAGED(damaged.length))
-    if (saver.unsaved().length) problems.push(NOT_SAVED)
-    main.querySelector('.error').textContent = problems.join(' ')
+    main.querySelector('.error').textContent = problemsIn(data)
     if (entries.length || damaged.length) main.querySelector('.empty').remove()
     const list = main.querySelector('.days')
     for (const entry of entries.sort((a, b) => b.date.localeCompare(a.date))) {
       const button = document.createElement('button')
       button.type = 'button'
-      button.textContent = dayName(entry.date) +
-        (entry.mood.value === null ? '' : ` · настроение ${entry.mood.value}`)
+      const number = entry.answers.find((answer) => answer.type === 'number' && answer.value !== null)
+      button.textContent = dayName(entry.date) + (number ? ` · ${number.title} ${number.value}` : '')
       button.addEventListener('click', () => openDay(session, entry.date))
       list.appendChild(document.createElement('li')).append(button)
     }
     onAction('today', () => openDay(session, today()))
+    onAction('questions', () => showQuestions(session))
     onAction('change', () => showLockForm('change', undefined, session))
   })
 }
 
 function openDay(session, date, notice = '') {
-  return withEntries(session, ({ entries, damaged }) => {
+  return withEntries(session, (data) => {
+    const { entries, questions } = data
     const found = entries.find((entry) => entry.date === date)
-    const problems = damaged.length ? [DAMAGED(damaged.length)] : []
-    if (saver.unsaved().length) problems.push(NOT_SAVED)
-    const warning = problems.join(' ')
-    showEntry(session, found ?? newEntry(date), { stored: Boolean(found), notice, warning })
+    let entry = found ?? newEntry(date, questions)
+    // Смяната на въпросите важи веднага, но само за днес; старите дни пазят своите
+    if (found && date === today()) entry = applyQuestions(found, questions)
+    showEntry(session, entry, { stored: Boolean(found), notice, warning: problemsIn(data) })
   })
+}
+
+// Записва и показва под полетата дали е станало
+function autosave(put, warning) {
+  const saved = main.querySelector('[data-part="saved"]')
+  const error = main.querySelector('.error')
+  let changes = 0
+  return async () => {
+    const change = ++changes
+    saved.textContent = 'Запазва се…'
+    try {
+      await put()
+      if (change !== changes) return
+      saved.textContent = 'Запазено.'
+      error.textContent = warning
+    } catch (problem) {
+      if (problem instanceof vault.DiaryChangedError) {
+        forgetUnsaved()
+        return start()
+      }
+      console.error(problem)
+      saved.textContent = ''
+      error.textContent = NOT_SAVED
+    }
+  }
+}
+
+const TYPES = { text: 'текст', number: 'число от 1 до 10' }
+
+function showQuestions(session) {
+  return withEntries(session, (data) => {
+    const { questions } = data
+    show('questions', { opened: true })
+    const warning = problemsIn(data)
+    main.querySelector('.error').textContent = warning
+    const list = main.querySelector('.questions')
+    const keep = autosave(() => questionSaver.put(session, { id: 'questions', questions }), warning)
+
+    function questionItem(question, index) {
+      const item = copyOf('question-item').firstElementChild
+      const field = item.querySelector('textarea')
+      const blank = item.querySelector('[data-part="blank"]')
+      const button = (name) => item.querySelector(`[data-action="${name}"]`)
+      item.querySelector('[data-part="number"]').textContent = `Въпрос ${index + 1}`
+      item.querySelector('[data-part="type"]').textContent = `Отговор: ${TYPES[question.type]}`
+      field.value = question.title
+
+      // Докато полето е празно, остава текстът отпреди поправката
+      let before = question.title
+      field.addEventListener('focus', () => { before = question.title })
+      field.addEventListener('input', () => {
+        const title = cleanTitle(field.value)
+        blank.hidden = title !== ''
+        question.title = title || before
+        keep()
+      })
+      field.addEventListener('blur', () => {
+        blank.hidden = true
+        field.value = question.title
+      })
+
+      const move = (name, step) => {
+        button(name).disabled = !questions[index + step]
+        button(name).addEventListener('click', () => {
+          questions.splice(index, 1)
+          questions.splice(index + step, 0, question)
+          render()
+          const moved = list.children[index + step]
+          moved.querySelector(`[data-action="${name}"]:enabled`)?.focus()
+          moved.scrollIntoView({ block: 'nearest' })
+          keep()
+        })
+      }
+      move('up', -1)
+      move('down', 1)
+      button('remove').addEventListener('click', async () => {
+        const from = screen
+        const answer = await ask('remove-question', `Махане на „${question.title}“`)
+        if (answer !== 'yes' || from !== screen) return
+        questions.splice(index, 1)
+        render()
+        keep()
+      })
+      return item
+    }
+
+    function render() {
+      list.replaceChildren(...questions.map(questionItem))
+      main.querySelector('.none').hidden = questions.length > 0
+    }
+    render()
+
+    const form = main.querySelector('form')
+    onSubmit(form, async () => {
+      const title = cleanTitle(form.elements.title.value)
+      if (!title) throw new InputError('Напиши въпроса.')
+      questions.push({ id: crypto.randomUUID(), title, type: form.elements.type.value })
+      form.reset()
+      render()
+      list.lastElementChild.scrollIntoView({ block: 'center' })
+      keep()
+    })
+    onAction('today', () => openDay(session, today()))
+    onAction('days', () => showDiary(session))
+  })
+}
+
+// Един въпрос във вечерния запис; keep записва след всяка промяна в answer
+function answerSection(answer, keep) {
+  const section = copyOf(`answer-${answer.type}`).firstElementChild
+  section.querySelector('[data-part="title"]').textContent = answer.title
+  const box = section.querySelector('input[type="checkbox"]')
+  const hint = section.querySelector('[data-part="mic"]')
+  const showPrivate = () => {
+    box.checked = answer.private
+    if (hint) hint.hidden = !answer.private
+  }
+  showPrivate()
+  box.addEventListener('change', () => {
+    answer.private = box.checked
+    showPrivate()
+    keep()
+  })
+
+  if (answer.type === 'text') {
+    const field = section.querySelector('textarea')
+    field.value = answer.text
+    field.addEventListener('input', () => {
+      answer.text = field.value
+      keep()
+    })
+    return section
+  }
+
+  const scale = section.querySelector('.scale')
+  scale.setAttribute('aria-label', answer.title)
+  const showValue = () => {
+    for (const button of scale.children) {
+      button.setAttribute('aria-pressed', String(Number(button.textContent) === answer.value))
+    }
+  }
+  for (let value = 1; value <= 10; value += 1) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = value
+    button.addEventListener('click', () => {
+      answer.value = answer.value === value ? null : value
+      showValue()
+      keep()
+    })
+    scale.append(button)
+  }
+  showValue()
+  return section
 }
 
 function showEntry(session, entry, { stored, notice, warning }) {
@@ -342,7 +524,6 @@ function showEntry(session, entry, { stored, notice, warning }) {
   openDate = entry.date
   const form = main.querySelector('form')
   const fields = form.elements
-  const saved = main.querySelector('[data-part="saved"]')
   const error = main.querySelector('.error')
   const remove = main.querySelector('[data-action="delete"]')
   main.querySelector('.notice').textContent = notice
@@ -355,67 +536,19 @@ function showEntry(session, entry, { stored, notice, warning }) {
   }
   showDate()
 
-  let changes = 0
-  async function keep() {
+  const save = autosave(() => saver.put(session, entry), warning)
+  function keep() {
     if (!stored && isEmpty(entry)) return
     stored = true
     remove.hidden = false
-    const change = ++changes
-    saved.textContent = 'Запазва се…'
-    try {
-      await saver.put(session, entry)
-      if (change !== changes) return
-      saved.textContent = 'Запазено.'
-      error.textContent = warning
-    } catch (problem) {
-      if (problem instanceof vault.DiaryChangedError) {
-        saver.clear()
-        return start()
-      }
-      console.error(problem)
-      saved.textContent = ''
-      error.textContent = NOT_SAVED
-    }
+    save()
   }
 
-  for (const key of ['gave', 'took']) {
-    fields[key].value = entry[key].text
-    fields[key].addEventListener('input', () => {
-      entry[key].text = fields[key].value
-      keep()
-    })
-  }
-
-  for (const key of ['gave', 'took', 'mood']) {
-    const box = fields[`${key}-private`]
-    const hint = box.closest('section').querySelector('[data-part="mic"]')
-    box.checked = entry[key].private
-    if (hint) hint.hidden = !box.checked
-    box.addEventListener('change', () => {
-      entry[key].private = box.checked
-      if (hint) hint.hidden = !box.checked
-      keep()
-    })
-  }
-
-  const moods = main.querySelector('.mood')
-  const showMood = () => {
-    for (const button of moods.children) {
-      button.setAttribute('aria-pressed', String(Number(button.textContent) === entry.mood.value))
-    }
-  }
-  for (let value = 1; value <= 10; value += 1) {
-    const button = document.createElement('button')
-    button.type = 'button'
-    button.textContent = value
-    button.addEventListener('click', () => {
-      entry.mood.value = entry.mood.value === value ? null : value
-      showMood()
-      keep()
-    })
-    moods.append(button)
-  }
-  showMood()
+  const answers = main.querySelector('.answers')
+  for (const answer of entry.answers) answers.append(answerSection(answer, keep))
+  const none = main.querySelector('.none')
+  none.hidden = entry.answers.length > 0
+  none.querySelector('button').addEventListener('click', () => showQuestions(session))
 
   // Натискане на Enter в полето за дата не бива да презарежда страницата
   form.addEventListener('submit', (event) => event.preventDefault())
@@ -472,6 +605,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && locksOnLeave) showLocked()
   // Ако нещо още чака да се запише
   saver.flush().catch(console.error)
+  questionSaver.flush().catch(console.error)
   // Приложението може да стои отворено през полунощ
   showToday()
 })

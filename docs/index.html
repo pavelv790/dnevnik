@@ -73,7 +73,7 @@
     </form>
     <form data-form="wipe">
       <h2>Започни отначало</h2>
-      <p>Това <strong>изтрива завинаги всички записи</strong> в дневника на този телефон. Не може да се върне. Другите ти приложения не се засягат.</p>
+      <p>Това <strong>изтрива завинаги всички записи и твоите въпроси</strong> в дневника на този телефон. Не може да се върне. Другите ти приложения не се засягат.</p>
       <label><span>За да потвърдиш, напиши ИЗТРИЙ</span>
         <input name="confirm" autocomplete="off" spellcheck="false"></label>
       <p class="error" role="alert"></p>
@@ -88,6 +88,7 @@
     <button type="button" data-action="today">Запис за днес</button>
     <p class="empty">Още няма записи.</p>
     <ul class="days"></ul>
+    <button type="button" class="link" data-action="questions">Въпроси</button>
     <button type="button" class="link" data-action="change">Смяна на заключването</button>
     <details>
       <summary>Ръководство</summary>
@@ -95,7 +96,9 @@
       <p>Записът се пази сам, докато пишеш, и само в този телефон. Няма бутон за запазване.</p>
       <p>Всяка дата има един запис. За допълване отвори деня и пиши нататък.</p>
       <p>Датата горе в записа се сменя с докосване. Ако за новата дата още няма запис, дневникът пита дали да премести написаното там.</p>
-      <p>Настроението се избира с едно докосване; второ докосване на същото число го маха.</p>
+      <p>Число от 1 до 10 се избира с едно докосване; второ докосване на същото число го маха. Всеки въпрос може да остане без отговор.</p>
+      <p>От „Въпроси“ сменяш текста, подреждаш, махаш и добавяш въпроси. Промяната важи веднага за днешния запис; отговореното в него остава. Старите дни пазят своите въпроси.</p>
+      <p>Видът на отговора (текст или число) се избира при добавяне. За друг вид махни въпроса и добави нов.</p>
       <p>„Само за мен“ отбелязва отговор като личен. Пиши го с пръсти: микрофонът на клавиатурата праща гласа към Google.</p>
       <p>Триенето на запис пита за потвърждение и не може да се върне.</p>
       <p>Дневникът се заключва веднага щом излезеш от него или екранът угасне.</p>
@@ -114,27 +117,78 @@
       <label><span>За кой ден е записът</span>
         <input name="date" type="date" required></label>
       <p class="hint" data-part="weekday"></p>
-      <section>
-        <label><span>Какво ми даде сили днес?</span>
-          <textarea name="gave" rows="3"></textarea></label>
-        <label class="check"><input type="checkbox" name="gave-private"> Само за мен</label>
-        <p class="hint" data-part="mic" hidden>Пиши с пръсти: микрофонът на клавиатурата праща гласа към Google.</p>
-      </section>
-      <section>
-        <label><span>Какво ми ги отне?</span>
-          <textarea name="took" rows="3"></textarea></label>
-        <label class="check"><input type="checkbox" name="took-private"> Само за мен</label>
-        <p class="hint" data-part="mic" hidden>Пиши с пръсти: микрофонът на клавиатурата праща гласа към Google.</p>
-      </section>
-      <section>
-        <p id="mood-question">Настроение от 1 до 10?</p>
-        <div class="mood" role="group" aria-labelledby="mood-question"></div>
-        <label class="check"><input type="checkbox" name="mood-private"> Само за мен</label>
-      </section>
+      <div class="answers"></div>
+      <div class="none">
+        <p>Няма въпроси. Добави си поне един.</p>
+        <button type="button">Въпроси</button>
+      </div>
       <p class="hint" data-part="saved" role="status"></p>
       <p class="error" role="alert"></p>
       <button type="button" class="link" data-action="delete">Изтрий записа</button>
     </form>
+  </template>
+
+  <template id="answer-text">
+    <section>
+      <label><span data-part="title"></span>
+        <textarea rows="3"></textarea></label>
+      <label class="check"><input type="checkbox"> Само за мен</label>
+      <p class="hint" data-part="mic" hidden>Пиши с пръсти: микрофонът на клавиатурата праща гласа към Google.</p>
+    </section>
+  </template>
+
+  <template id="answer-number">
+    <section>
+      <p data-part="title"></p>
+      <div class="scale" role="group"></div>
+      <label class="check"><input type="checkbox"> Само за мен</label>
+    </section>
+  </template>
+
+  <template id="questions">
+    <button type="button" class="link" data-action="days">Всички дни</button>
+    <h2>Въпроси</h2>
+    <p class="hint">Промените важат от днешния запис нататък. Старите дни пазят своите въпроси и отговори.</p>
+    <p class="error" role="alert"></p>
+    <p class="none">Няма въпроси. Добави си поне един.</p>
+    <ol class="questions"></ol>
+    <p class="hint" data-part="saved" role="status"></p>
+    <form>
+      <h2>Нов въпрос</h2>
+      <label><span>Въпрос</span>
+        <input name="title" autocomplete="off"></label>
+      <fieldset>
+        <legend>Как ще отговаряш?</legend>
+        <label class="check"><input type="radio" name="type" value="text" checked> Текст</label>
+        <label class="check"><input type="radio" name="type" value="number"> Число от 1 до 10</label>
+      </fieldset>
+      <p class="error" role="alert"></p>
+      <button>Добави въпроса</button>
+    </form>
+    <button type="button" class="link" data-action="today">Запис за днес</button>
+  </template>
+
+  <template id="question-item">
+    <li>
+      <label><span data-part="number"></span>
+        <textarea rows="1"></textarea></label>
+      <p class="hint" data-part="blank" hidden>Въпрос без текст не се пази. Ако не ти трябва, натисни „Махни“.</p>
+      <p class="hint" data-part="type"></p>
+      <div class="tools">
+        <button type="button" data-action="up">Нагоре</button>
+        <button type="button" data-action="down">Надолу</button>
+        <button type="button" data-action="remove">Махни</button>
+      </div>
+    </li>
+  </template>
+
+  <template id="remove-question">
+    <dialog>
+      <h2></h2>
+      <p>Няма да излиза в новите записи. Вече дадените отговори остават.</p>
+      <button type="button" class="danger" value="yes">Махни</button>
+      <button type="button" class="link" value="">Отказ</button>
+    </dialog>
   </template>
 
   <template id="failed">

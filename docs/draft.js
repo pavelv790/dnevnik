@@ -5,18 +5,61 @@ export function today(now = new Date()) {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
 }
 
-export const newEntry = (date) => ({
-  id: crypto.randomUUID(),
-  date,
-  gave: { text: '', private: false },
-  took: { text: '', private: false },
-  mood: { value: null, private: false },
+// Въпросите, докато не са сменени. type: 'text' = текст, 'number' = число от 1 до 10
+export const DEFAULT_QUESTIONS = [
+  { id: 'gave', title: 'Какво ми даде сили днес?', type: 'text' },
+  { id: 'took', title: 'Какво ми ги отне?', type: 'text' },
+  { id: 'mood', title: 'Настроение от 1 до 10?', type: 'number' },
+]
+
+export const cleanTitle = (title) => title.trim().replace(/\s+/g, ' ')
+
+// Записът носи и текста на въпроса: по-късна смяна на въпросите не го засяга
+const newAnswer = ({ id, title, type }, isPrivate = false) => ({
+  question: id,
+  title,
+  type,
+  ...(type === 'number' ? { value: null } : { text: '' }),
+  private: isPrivate,
 })
 
+export const newEntry = (date, questions) => ({
+  id: crypto.randomUUID(),
+  date,
+  answers: questions.map((question) => newAnswer(question)),
+})
+
+const isAnswered = (answer) =>
+  answer.type === 'number' ? answer.value !== null : answer.text !== ''
+
 // Празен нов запис не се записва: ден без запис просто го няма
-export const isEmpty = ({ gave, took, mood }) =>
-  !gave.text && !took.text && mood.value === null &&
-  !gave.private && !took.private && !mood.private
+export const isEmpty = ({ answers }) =>
+  !answers.some((answer) => isAnswered(answer) || answer.private)
+
+// Записите отпреди сменяемите въпроси: { id, date, gave, took, mood }
+export function upgradeEntry(entry) {
+  if (entry.answers) return entry
+  return {
+    id: entry.id,
+    date: entry.date,
+    answers: DEFAULT_QUESTIONS.map(({ id, title, type }) => ({ question: id, title, type, ...entry[id] })),
+  }
+}
+
+// Сегашните въпроси в започнат запис: отговореното винаги остава, при своя въпрос
+export function applyQuestions(entry, questions) {
+  const answers = []
+  for (const question of questions) {
+    const same = entry.answers.filter((answer) => answer.question === question.id)
+    const current = same.find((answer) => answer.title === question.title)
+    answers.push(
+      ...same.filter((answer) => answer !== current && isAnswered(answer)),
+      current ?? newAnswer(question, same.some((answer) => answer.private)))
+  }
+  const removed = entry.answers.filter((answer) =>
+    isAnswered(answer) && !questions.some((question) => question.id === answer.question))
+  return { ...entry, answers: [...answers, ...removed] }
+}
 
 // Пази записите един по един, винаги най-новото написано. Неуспелият остава тук до следващия опит.
 export function createSaver(save) {

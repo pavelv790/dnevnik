@@ -105,8 +105,15 @@ textarea { min-height: 100px; field-sizing: content; resize: vertical; }
 section { margin: 28px 0; }
 section label { margin-bottom: 4px; }
 section > p:first-child { margin: 0 0 8px; }
-.mood { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.mood button { margin: 0; padding: 0; background: var(--field); color: var(--text); border: 1px solid var(--muted); }
-.mood button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.scale button { margin: 0; padding: 0; background: var(--field); color: var(--text); border: 1px solid var(--muted); }
+.scale button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .days { margin: 24px 0; padding: 0; list-style: none; }
 .days button { background: var(--field); color: var(--text); border: 1px solid var(--muted); text-align: left; font-weight: 400; }
+.questions { margin: 0; padding: 0; list-style: none; }
+.questions li { padding: 16px 0; border-bottom: 1px solid var(--muted); }
+.questions label { margin: 0; }
+.questions textarea { min-height: 50px; resize: none; }
+.tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tools button { margin: 0; padding: 0; background: var(--field); color: var(--text); border: 1px solid var(--muted); }
+main > form { margin-top: 28px; }

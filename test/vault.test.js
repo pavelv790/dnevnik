@@ -119,3 +119,29 @@ test('поправка пази същия запис, триене маха с�
   await vault.deleteEntry(session, second.id)
   assert.deepEqual(await vault.loadEntries(session), { entries: [fixed], damaged: [] })
 })
+
+test('въпросите се пазят шифровани, без да засягат записите и заключването', async () => {
+  const { lock, session } = await vault.createDiary(MARIA)
+  const entry = await vault.saveEntry(session, ENTRY)
+  assert.deepEqual(await vault.loadQuestions(session), { questions: null, damaged: false })
+  const questions = [{ id: 'q', title: 'How did Maria sleep?', type: 'number' }]
+  await vault.saveQuestions(session, questions)
+  const raw = await vault.openWithSecret(lock, '0427')
+  const changed = await vault.changeLock(lock, raw, { ...MARIA, secret: '1111' })
+  assert.deepEqual(await vault.loadQuestions(changed.session), { questions, damaged: false })
+  assert.deepEqual((await vault.loadEntries(changed.session)).entries, [entry])
+  assert.ok(!allBytes((await readRaw()).meta).includes('Maria sleep'))
+})
+
+test('след изтриване: първоначалните въпроси, а стар прозорец не може да ги смени', async () => {
+  const old = await vault.createDiary(MARIA)
+  await vault.saveQuestions(old.session, [{ id: 'q', title: 'Как спах?', type: 'number' }])
+  await vault.wipeDiary()
+  const { session } = await vault.createDiary(MARIA)
+  assert.deepEqual(await vault.loadQuestions(session), { questions: null, damaged: false })
+  await assert.rejects(vault.saveQuestions(old.session, []), vault.DiaryChangedError)
+  // Въпроси, шифровани с друг ключ, се съобщават като повредени
+  const other = { ...old.session, diaryId: session.diaryId }
+  await vault.saveQuestions(other, [])
+  assert.deepEqual(await vault.loadQuestions(session), { questions: null, damaged: true })
+})

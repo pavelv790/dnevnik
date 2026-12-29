@@ -15,21 +15,29 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - `saveEntry(session, entry)` (no `id` = new), `loadEntries(session)` returns `{entries, damaged}` (show `damaged`, never ignore it), `deleteEntry(session, id)`.
 
 ## Evening entry (`docs/draft.js`, `docs/app.js`)
-- Entry: `{id, date: 'YYYY-MM-DD' (local), gave: {text, private}, took: {text, private}, mood: {value: 1..10|null, private}}`. Steps 4/5 use this shape.
+- Entry: `{id, date: 'YYYY-MM-DD' (local), answers: [{question: <question id>, title, type: 'text'|'number', text | value: 1..10|null, private}]}`. Steps 4/5 use this shape. The title is stored in the entry, so later question changes never touch old entries.
+- Entries from step 3 (`{gave, took, mood}`) are converted in memory by `upgradeEntry` (in `readEntries`) and rewritten only when edited. Keep it: such rows may exist in storage and must stay readable.
 - One entry per date (owner). Not enforced by storage; the UI opens the existing one. A damaged row has an unreadable date, so a new entry for that date is possible; the damaged row stays.
 - `createSaver`: every input is saved at once, one write at a time, latest wins; a failed write stays in memory (also while locked) and is retried. Delete goes through `saver.drop` first. All reads go through `readEntries` (flush + merge unsaved).
 - A never-saved empty entry is not stored. Erasing all text of a saved one keeps it (only „Изтрий записа“ deletes).
 - After unlock: today's entry; or the entry that was open when it locked, if that was the same calendar day.
 - Changing the date: an existing entry for it is opened; otherwise, if something is written, a dialog asks move / new empty / cancel. No limit on dates (past or future).
 
+## Questions (step 3а)
+- List of `{id, title, type}`; the order is the display order. Stored encrypted in `meta['questions']` as `{iv, data}` (AAD `diaryId:questions`); no DB version change. Missing = `DEFAULT_QUESTIONS`; unreadable = defaults plus a visible warning. `wipeDiary` („Започни отначало“) removes them too.
+- `applyQuestions(entry, questions)` runs when TODAY's stored entry is opened (in memory; stored on the next edit): answered stay with their old title, unanswered are replaced, answered ones of removed questions go last. A replaced question inherits `private`. New entries for any date use the current questions; other stored days are never changed.
+- Same id + changed title = renamed. The type cannot be changed (remove and add; owner approved).
+- Titles are saved while typing through `questionSaver` (same `createSaver`). While the field is blank the previous title is kept and it is restored on blur. The text in „Нов въпрос“ is NOT kept if the diary locks before „Добави въпроса“.
+- A new type (3б: list with scores) needs: `newAnswer`, `isAnswered`, `TYPES`, a template `answer-<type>` and its branch in `answerSection`, a radio in the template `questions`.
+
 ## Screens (`docs/app.js`)
 - Each screen is a `<template>` in `index.html`; `show()` replaces the whole `<main>` and bumps `screen`, so late async results are dropped. „Заключи“ (header) is shown on unlocked screens. On `visibilitychange` → hidden, every screen except first setup is replaced by the lock screen synchronously. `onSubmit` drops results of a screen that is no longer shown.
 - Unfinished text survives the automatic lock (promised to the owner): it is saved while typing.
-- Secret fields are `type="text"` + class `secret` (`-webkit-text-security`; falls back to `type=password`). With `type=password` the owner's phone browser offered to save the PIN despite `autocomplete="one-time-code"`. Not yet verified on the phone. Trade-off: the keyboard may learn a letter password.
+- Secret fields are `type="text"` + class `secret` (`-webkit-text-security`; falls back to `type=password`). With `type=password` the owner's phone browser offered to save the PIN despite `autocomplete="one-time-code"`. Verified on the phone (2026-12-29): no save prompt. Trade-off: the keyboard may learn a letter password.
 
 ## Accepted limitations
 - A short PIN can be brute-forced offline if someone extracts the phone data (in `SPEC.md`). The secret answer is a second key (owner's decision, 2026-12-29).
-- Android shows a preview of the open diary in the recent-apps list (confirmed by the owner). Mitigations: „Заключи“ button (reliable); `.veiled` on window `blur` (opacity 0; may not run before the snapshot, not verified on the phone).
+- Android shows a preview of the open diary in the recent-apps list (confirmed by the owner). Mitigations: „Заключи“ button (reliable); `.veiled` on window `blur` (opacity 0; does NOT help on the owner's phone, checked 2026-12-29: the text is readable in the preview).
 
 ## Offline and updates
 - `sw.js` precaches `FILES` and serves cache-first. Cache name `dnevnik-<hash of docs/ except sw.js>`.
@@ -46,7 +54,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 `.gitignore` blocks `*.txt`, `*.csv`, `*.zip`, `*.json` (except package files), `dnevnik-*`, `*дневник*`, `backups/`, `exports/`. Name exported files (step 4) and backups (step 5) `dnevnik-*`.
 
 ## Limits
-PIN is digits only. `ITERATIONS` = 1,000,000 (delay per attempt). No limit on attempts, lengths or entries.
+PIN is digits only. Numbers are 1..10 (owner). A question without text is not stored (owner approved). No limit on the number or length of questions. `ITERATIONS` = 1,000,000 (delay per attempt). No limit on attempts, lengths or entries.
 
 ## In-app guide
 „Ръководство“ on the „Всички дни“ screen (template `diary` in `index.html`).

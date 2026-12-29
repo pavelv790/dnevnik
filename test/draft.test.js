@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createSaver, isEmpty, newEntry, today } from '../docs/draft.js'
+import {
+  applyQuestions, createSaver, DEFAULT_QUESTIONS, isEmpty, newEntry as entryWith, today, upgradeEntry,
+} from '../docs/draft.js'
 
 // Измислени записи; „паметта“ тук е обикновен списък
 function fakeStore() {
@@ -14,7 +16,12 @@ function fakeStore() {
   return store
 }
 
-const typed = (entry, text) => ({ ...entry, gave: { ...entry.gave, text } })
+const newEntry = (date) => entryWith(date, DEFAULT_QUESTIONS)
+const answered = (entry, index, change) => ({
+  ...entry, answers: entry.answers.map((answer, i) => (i === index ? { ...answer, ...change } : answer)),
+})
+const typed = (entry, text) => answered(entry, 0, { text })
+const brief = (entry) => entry.answers.map(({ title, text, value }) => [title, text ?? value])
 
 test('датата е по часовника на телефона, не по Гринуич', () => {
   assert.equal(today(new Date(2026, 0, 5, 0, 30)), '2026-01-05')
@@ -24,8 +31,8 @@ test('само напълно празният запис е празен', () =
   const entry = newEntry('2026-01-05')
   assert.ok(isEmpty(entry))
   assert.ok(!isEmpty(typed(entry, 'а')))
-  assert.ok(!isEmpty({ ...entry, mood: { value: 1, private: false } }))
-  assert.ok(!isEmpty({ ...entry, took: { text: '', private: true } }))
+  assert.ok(!isEmpty(answered(entry, 2, { value: 1 })))
+  assert.ok(!isEmpty(answered(entry, 1, { private: true })))
 })
 
 test('при бързо писане последното написано е записано', async () => {
@@ -35,10 +42,10 @@ test('при бързо писане последното написано е з
   saver.put({}, typed(entry, 'Р'))
   saver.put({}, typed(entry, 'Ра'))
   await saver.put({}, typed(entry, 'Разходка'))
-  assert.equal(store.writes.at(-1).gave.text, 'Разходка')
+  assert.equal(store.writes.at(-1).answers[0].text, 'Разходка')
   assert.deepEqual(saver.unsaved(), [])
   await saver.put({}, typed(entry, 'Разходка с Иван'))
-  assert.equal(store.writes.at(-1).gave.text, 'Разходка с Иван')
+  assert.equal(store.writes.at(-1).answers[0].text, 'Разходка с Иван')
 })
 
 test('неуспешно записаният текст не се губи и се записва при следващия опит', async () => {
@@ -46,10 +53,10 @@ test('неуспешно записаният текст не се губи и �
   const saver = createSaver(store.save)
   store.broken = true
   await assert.rejects(saver.put({}, typed(newEntry('2026-01-05'), 'Разходка')))
-  assert.equal(saver.unsaved()[0].gave.text, 'Разходка')
+  assert.equal(saver.unsaved()[0].answers[0].text, 'Разходка')
   store.broken = false
   await saver.flush()
-  assert.equal(store.writes[0].gave.text, 'Разходка')
+  assert.equal(store.writes[0].answers[0].text, 'Разходка')
   assert.deepEqual(saver.unsaved(), [])
 })
 
@@ -63,4 +70,50 @@ test('изтрит запис не се връща от чакащо запис�
   await saver.drop(second.id)
   await saver.flush()
   assert.deepEqual(store.writes.map((entry) => entry.id), [first.id])
+})
+
+test('запис отпреди сменяемите въпроси се отваря с всичко в него', () => {
+  const old = {
+    id: 'стар', date: '2026-01-05',
+    gave: { text: 'Разходка', private: false },
+    took: { text: 'Дълго събрание', private: true },
+    mood: { value: 7, private: false },
+  }
+  const entry = upgradeEntry(old)
+  assert.deepEqual(entry, {
+    id: 'стар', date: '2026-01-05',
+    answers: [
+      { question: 'gave', title: 'Какво ми даде сили днес?', type: 'text', text: 'Разходка', private: false },
+      { question: 'took', title: 'Какво ми ги отне?', type: 'text', text: 'Дълго събрание', private: true },
+      { question: 'mood', title: 'Настроение от 1 до 10?', type: 'number', value: 7, private: false },
+    ],
+  })
+  assert.equal(upgradeEntry(entry), entry)
+})
+
+test('смяна на въпроси днес: отговореното остава, без отговор се сменя', () => {
+  const [gave, took, mood] = DEFAULT_QUESTIONS
+  const entry = typed(newEntry('2026-01-05'), 'Разходката')
+  const questions = [
+    mood,
+    { ...gave, title: 'Какво ме зареди днес?' },
+    { ...took, title: 'Какво ме умори днес?' },
+  ]
+  const next = applyQuestions(entry, questions)
+  assert.deepEqual(brief(next), [
+    ['Настроение от 1 до 10?', null],
+    ['Какво ми даде сили днес?', 'Разходката'],
+    ['Какво ме зареди днес?', ''],
+    ['Какво ме умори днес?', ''],
+  ])
+  assert.deepEqual(applyQuestions(next, questions), next, 'повторно отваряне не променя нищо')
+  assert.deepEqual(brief(applyQuestions(next, [])), [['Какво ми даде сили днес?', 'Разходката']])
+  assert.deepEqual(brief(applyQuestions(next, DEFAULT_QUESTIONS)), brief(entry), 'връщане на стария текст')
+})
+
+test('смененият въпрос остава „Само за мен“, ако преди е бил', () => {
+  const [gave] = DEFAULT_QUESTIONS
+  const entry = answered(newEntry('2026-01-05'), 0, { private: true })
+  const next = applyQuestions(entry, [{ ...gave, title: 'Друг въпрос?' }])
+  assert.deepEqual(next.answers.map((answer) => answer.private), [true])
 })
