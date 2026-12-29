@@ -12,11 +12,13 @@ const NAMES = {
 let lock // заключването, както е записано в телефона; undefined = още няма дневник
 let locksOnLeave = false
 let screen = 0 // расте при всяка смяна на екрана
-let openDate = null // денят на отворения запис
-let resume = null // къде да се върне след отключване
+let openSession = null // отключеният дневник на екрана; null = заключено
+let beforeLeave = null // пита преди напускане на екрана; връща дали може
+let newQuestion = null // написан, но още недобавен въпрос: { title, type }
 const saver = createSaver(vault.saveEntry)
 const questionSaver = createSaver((session, { questions }) => vault.saveQuestions(session, questions))
 const lockNow = document.getElementById('lock-now')
+const settings = document.getElementById('settings-open')
 const HIDES_TEXT = CSS.supports('-webkit-text-security', 'disc')
 
 class InputError extends Error {}
@@ -27,6 +29,7 @@ const copyOf = (name) => document.getElementById(name).content.cloneNode(true)
 function forgetUnsaved() {
   saver.clear()
   questionSaver.clear()
+  newQuestion = null
 }
 
 function showToday() {
@@ -36,14 +39,19 @@ function showToday() {
 }
 
 // Сменя екрана. Старият изчезва изцяло, заедно с всичко написано в него.
-function show(name, { lockOnLeave = true, opened = false } = {}) {
+function show(name, { lockOnLeave = true, session = null } = {}) {
   main.replaceChildren(copyOf(name))
   if (!HIDES_TEXT) for (const input of main.querySelectorAll('input.secret')) input.type = 'password'
   screen += 1
-  openDate = null
-  lockNow.hidden = !opened
+  openSession = session
+  beforeLeave = null
+  lockNow.hidden = settings.hidden = !session
   locksOnLeave = lockOnLeave
   scrollTo(0, 0)
+}
+
+async function leave(work) {
+  if (!beforeLeave || await beforeLeave()) work()
 }
 
 const text = (name, value) => { main.querySelector(`[data-text="${name}"]`).textContent = value }
@@ -130,7 +138,6 @@ async function start() {
 }
 
 function showLocked(notice = '') {
-  if (openDate) resume = { date: openDate, on: today() }
   show('locked')
   const names = NAMES[lock.kind]
   const form = main.querySelector('form')
@@ -153,11 +160,7 @@ function showLocked(notice = '') {
       secret.focus()
       throw new InputError(NAMES[lock.kind].wrong)
     }
-    return () => {
-      const date = resume?.on === today() ? resume.date : today()
-      resume = null
-      openDay(session, date)
-    }
+    return () => openDay(session, today())
   })
   secret.focus()
 }
@@ -210,7 +213,7 @@ function readChoice({ kind, secret, again, question, answer }, mode) {
 
 // mode: create = първо отваряне, change = от отворен дневник, recover = след верен таен отговор
 function showLockForm(mode, raw, session) {
-  show('lock-form', { lockOnLeave: mode !== 'create', opened: mode === 'change' })
+  show('lock-form', { lockOnLeave: mode !== 'create', session })
   const form = main.querySelector('form')
   const fields = form.elements
   main.querySelector('h2').textContent = {
@@ -246,7 +249,7 @@ function showLockForm(mode, raw, session) {
   revealToggle(form)
 
   if (mode === 'create') main.querySelector('[data-action="cancel"]').remove()
-  else onAction('cancel', () => (mode === 'change' ? showDiary(session) : showLocked()))
+  else onAction('cancel', () => (mode === 'change' ? showSettings(session) : showLocked()))
 
   onSubmit(form, async () => {
     const choice = readChoice(fields, mode)
@@ -272,7 +275,7 @@ function showLockForm(mode, raw, session) {
     const notice = mode === 'create' ? '' : 'Заключването е сменено.'
     if (!form.isConnected) showLocked(notice)
     return () => (mode === 'change'
-      ? showDiary(result.session, notice)
+      ? showSettings(result.session, notice)
       : openDay(result.session, today(), notice))
   })
 }
@@ -335,7 +338,7 @@ async function withEntries(session, work) {
 function showDiary(session, notice = '') {
   return withEntries(session, (data) => {
     const { entries, damaged } = data
-    show('diary', { opened: true })
+    show('diary', { session })
     main.querySelector('.notice').textContent = notice
     main.querySelector('.error').textContent = problemsIn(data)
     if (entries.length || damaged.length) main.querySelector('.empty').remove()
@@ -349,9 +352,15 @@ function showDiary(session, notice = '') {
       list.appendChild(document.createElement('li')).append(button)
     }
     onAction('today', () => openDay(session, today()))
-    onAction('questions', () => showQuestions(session))
-    onAction('change', () => showLockForm('change', undefined, session))
   })
+}
+
+function showSettings(session, notice = '') {
+  show('settings', { session })
+  main.querySelector('.notice').textContent = notice
+  onAction('days', () => showDiary(session))
+  onAction('questions', () => showQuestions(session))
+  onAction('change', () => showLockForm('change', undefined, session))
 }
 
 function openDay(session, date, notice = '') {
@@ -395,7 +404,7 @@ const TYPES = { text: 'текст', number: 'число от 1 до 10' }
 function showQuestions(session) {
   return withEntries(session, (data) => {
     const { questions } = data
-    show('questions', { opened: true })
+    show('questions', { session })
     const warning = problemsIn(data)
     main.querySelector('.error').textContent = warning
     const list = main.querySelector('.questions')
@@ -456,17 +465,39 @@ function showQuestions(session) {
     render()
 
     const form = main.querySelector('form')
-    onSubmit(form, async () => {
-      const title = cleanTitle(form.elements.title.value)
-      if (!title) throw new InputError('Напиши въпроса.')
-      questions.push({ id: crypto.randomUUID(), title, type: form.elements.type.value })
+    const { title: titleField, type } = form.elements
+    // Написаното остава тук и след заключване, докато не се добави или откаже
+    if (newQuestion) {
+      titleField.value = newQuestion.title
+      type.value = newQuestion.type
+    }
+    form.addEventListener('input', () => {
+      newQuestion = cleanTitle(titleField.value) ? { title: titleField.value, type: type.value } : null
+    })
+    function addQuestion() {
+      questions.push({ id: crypto.randomUUID(), title: cleanTitle(titleField.value), type: type.value })
+      newQuestion = null
       form.reset()
       render()
-      list.lastElementChild.scrollIntoView({ block: 'center' })
       keep()
+    }
+    onSubmit(form, async () => {
+      if (!cleanTitle(titleField.value)) throw new InputError('Напиши въпроса.')
+      addQuestion()
+      list.lastElementChild.scrollIntoView({ block: 'center' })
     })
-    onAction('today', () => openDay(session, today()))
-    onAction('days', () => showDiary(session))
+    beforeLeave = async () => {
+      const title = cleanTitle(titleField.value)
+      if (!title) return true
+      const from = screen
+      const answer = await ask('add-question', `Да добавя ли „${title}“?`)
+      if (!answer || from !== screen) return false
+      if (answer === 'yes') addQuestion()
+      newQuestion = null
+      return true
+    }
+    onAction('today', () => leave(() => openDay(session, today())))
+    onAction('days', () => leave(() => showDiary(session)))
   })
 }
 
@@ -520,8 +551,7 @@ function answerSection(answer, keep) {
 }
 
 function showEntry(session, entry, { stored, notice, warning }) {
-  show('entry', { opened: true })
-  openDate = entry.date
+  show('entry', { session })
   const form = main.querySelector('form')
   const fields = form.elements
   const error = main.querySelector('.error')
@@ -533,6 +563,7 @@ function showEntry(session, entry, { stored, notice, warning }) {
   const showDate = () => {
     fields.date.value = entry.date
     main.querySelector('[data-part="weekday"]').textContent = dayName(entry.date)
+    main.querySelector('[data-part="old"]').hidden = !stored || entry.date >= today()
   }
   showDate()
 
@@ -565,7 +596,7 @@ function showEntry(session, entry, { stored, notice, warning }) {
           : '')
       }
       if (!stored && isEmpty(entry)) {
-        entry.date = openDate = date
+        entry.date = date
         return showDate()
       }
       const from = screen
@@ -573,7 +604,7 @@ function showEntry(session, entry, { stored, notice, warning }) {
       if (from !== screen) return
       if (choice === 'new') return openDay(session, date)
       if (choice !== 'move') return showDate()
-      entry.date = openDate = date
+      entry.date = date
       showDate()
       keep()
     })
@@ -600,6 +631,10 @@ function showEntry(session, entry, { stored, notice, warning }) {
 }
 
 lockNow.addEventListener('click', () => showLocked())
+settings.addEventListener('click', () => {
+  const session = openSession
+  leave(() => showSettings(session))
+})
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && locksOnLeave) showLocked()

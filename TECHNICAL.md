@@ -20,18 +20,18 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - One entry per date (owner). Not enforced by storage; the UI opens the existing one. A damaged row has an unreadable date, so a new entry for that date is possible; the damaged row stays.
 - `createSaver`: every input is saved at once, one write at a time, latest wins; a failed write stays in memory (also while locked) and is retried. Delete goes through `saver.drop` first. All reads go through `readEntries` (flush + merge unsaved).
 - A never-saved empty entry is not stored. Erasing all text of a saved one keeps it (only „Изтрий записа“ deletes).
-- After unlock: today's entry; or the entry that was open when it locked, if that was the same calendar day.
+- After unlock: always today's entry (owner, 2026-12-29; reopening the last old day looked like missing questions). A stored past entry shows „Това е стар запис. Той пази своите въпроси.“
 - Changing the date: an existing entry for it is opened; otherwise, if something is written, a dialog asks move / new empty / cancel. No limit on dates (past or future).
 
 ## Questions (step 3а)
 - List of `{id, title, type}`; the order is the display order. Stored encrypted in `meta['questions']` as `{iv, data}` (AAD `diaryId:questions`); no DB version change. Missing = `DEFAULT_QUESTIONS`; unreadable = defaults plus a visible warning. `wipeDiary` („Започни отначало“) removes them too.
 - `applyQuestions(entry, questions)` runs when TODAY's stored entry is opened (in memory; stored on the next edit): answered stay with their old title, unanswered are replaced, answered ones of removed questions go last. A replaced question inherits `private`. New entries for any date use the current questions; other stored days are never changed.
 - Same id + changed title = renamed. The type cannot be changed (remove and add; owner approved).
-- Titles are saved while typing through `questionSaver` (same `createSaver`). While the field is blank the previous title is kept and it is restored on blur. The text in „Нов въпрос“ is NOT kept if the diary locks before „Добави въпроса“.
+- Titles are saved while typing through `questionSaver` (same `createSaver`). While the field is blank the previous title is kept and it is restored on blur. Text in „Нов въпрос“ not added yet: `beforeLeave` asks on leaving the screen; after a lock it is kept in memory only (`newQuestion`) and restored when „Въпроси“ is opened again.
 - A new type (3б: list with scores) needs: `newAnswer`, `isAnswered`, `TYPES`, a template `answer-<type>` and its branch in `answerSection`, a radio in the template `questions`.
 
 ## Screens (`docs/app.js`)
-- Each screen is a `<template>` in `index.html`; `show()` replaces the whole `<main>` and bumps `screen`, so late async results are dropped. „Заключи“ (header) is shown on unlocked screens. On `visibilitychange` → hidden, every screen except first setup is replaced by the lock screen synchronously. `onSubmit` drops results of a screen that is no longer shown.
+- Each screen is a `<template>` in `index.html`; `show()` replaces the whole `<main>` and bumps `screen`, so late async results are dropped. `show(name, { session })`: „Настройки“ and „Заключи“ (header) are shown only when a session is passed. Leaving through a button goes through `leave()`, which awaits `beforeLeave` (reset by `show`). „Настройки“ (template `settings`) holds „Въпроси“, „Смяна на заключването“ and the guide. On `visibilitychange` → hidden, every screen except first setup is replaced by the lock screen synchronously. `onSubmit` drops results of a screen that is no longer shown.
 - Unfinished text survives the automatic lock (promised to the owner): it is saved while typing.
 - Secret fields are `type="text"` + class `secret` (`-webkit-text-security`; falls back to `type=password`). With `type=password` the owner's phone browser offered to save the PIN despite `autocomplete="one-time-code"`. Verified on the phone (2026-12-29): no save prompt. Trade-off: the keyboard may learn a letter password.
 
@@ -57,4 +57,4 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 PIN is digits only. Numbers are 1..10 (owner). A question without text is not stored (owner approved). No limit on the number or length of questions. `ITERATIONS` = 1,000,000 (delay per attempt). No limit on attempts, lengths or entries.
 
 ## In-app guide
-„Ръководство“ on the „Всички дни“ screen (template `diary` in `index.html`).
+„Ръководство“ on the „Настройки“ screen (template `settings` in `index.html`).

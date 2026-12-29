@@ -90,15 +90,16 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 header {
   position: sticky;
   top: 0;
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  column-gap: 12px;
+  gap: 4px 8px;
   padding: 8px 0;
   background: var(--bg);
 }
-#today { grid-column: 1 / -1; }
-#lock-now { grid-area: 1 / 2; width: auto; min-height: 44px; margin: 0; }
+h1 { flex: 1 0 auto; }
+#today { flex-basis: 100%; }
+header button { width: auto; min-height: 44px; margin: 0; padding: 8px 10px; font-size: 16px; }
 /* opacity, а не visibility: клавиатурата и курсорът остават */
 .veiled main { opacity: 0; }
 textarea { min-height: 100px; field-sizing: content; resize: vertical; }
