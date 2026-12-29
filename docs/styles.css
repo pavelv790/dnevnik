@@ -59,7 +59,7 @@ input:not([type="checkbox"], [type="radio"]), textarea {
   color: inherit;
   font: inherit;
 }
-button, summary {
+button {
   display: block;
   width: 100%;
   min-height: 50px;
@@ -75,9 +75,8 @@ button, summary {
 button:disabled { opacity: .6; }
 button.danger { background: var(--danger); color: var(--bg); }
 button.link { background: none; color: var(--accent); text-decoration: underline; }
-button.back { width: auto; margin: 0 0 12px; padding: 8px 12px 8px 0; text-decoration: none; }
-summary { padding: 11px 16px; text-align: center; cursor: pointer; }
-summary::-webkit-details-marker { display: none; }
+button.back, button.plain { background: var(--field); color: var(--text); border: 1px solid var(--muted); }
+button.back { width: auto; min-height: 44px; margin: 0 0 12px; padding: 8px 18px; }
 dialog {
   max-width: 420px;
   border: 0;
@@ -111,6 +110,11 @@ section > p:first-child { margin: 0 0 8px; }
 .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .scale button { margin: 0; padding: 0; background: var(--field); color: var(--text); border: 1px solid var(--muted); }
 .scale button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.rows { margin: 0; padding: 0; list-style: none; }
+.rows li { padding: 0 0 16px; margin-bottom: 16px; border-bottom: 1px solid var(--muted); }
+.rows label { margin: 0 0 8px; }
+.rows textarea { min-height: 50px; resize: none; }
+.rows button.remove { width: auto; min-height: 44px; margin: 8px 0 0 auto; padding: 6px 16px; font-size: 16px; }
 .days { margin: 24px 0; padding: 0; list-style: none; }
 .days button { background: var(--field); color: var(--text); border: 1px solid var(--muted); text-align: left; font-weight: 400; }
 .questions { margin: 0; padding: 0; list-style: none; }

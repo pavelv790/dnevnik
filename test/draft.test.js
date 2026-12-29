@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  applyQuestions, createSaver, DEFAULT_QUESTIONS, isEmpty, newEntry as entryWith, today, upgradeEntry,
+  applyQuestions, createSaver, DEFAULT_QUESTIONS, isEmpty, isFilled, newEntry as entryWith, today,
+  upgradeEntry,
 } from '../docs/draft.js'
 
 // Измислени записи; „паметта“ тук е обикновен списък
@@ -117,3 +118,28 @@ test('смененият въпрос остава „Само за мен“, �
   const next = applyQuestions(entry, [{ ...gave, title: 'Друг въпрос?' }])
   assert.deepEqual(next.answers.map((answer) => answer.private), [true])
 })
+
+test('списък с оценки: празен не се записва, попълненият остава при смяна на въпроса', () => {
+  const list = { id: 'неща', title: 'Какво правих днес?', type: 'list' }
+  const entry = entryWith('2026-01-05', [list])
+  assert.deepEqual(entry.answers[0].items, [])
+  assert.ok(isEmpty(entry))
+
+  const items = [{ text: 'среща с приятели', value: 5 }, { text: 'разходка в гората', value: null }]
+  const filled = answered(entry, 0, { items })
+  assert.ok(!isEmpty(filled))
+
+  const renamed = applyQuestions(filled, [{ ...list, title: 'Друг въпрос?' }])
+  assert.deepEqual(renamed.answers.map(({ title, items: rows }) => [title, rows]), [
+    ['Какво правих днес?', items],
+    ['Друг въпрос?', []],
+  ])
+  assert.deepEqual(applyQuestions(filled, []).answers, filled.answers, 'махнатият остава с отговора си')
+})
+
+test('ред от списъка е попълнен и само с оценка', () => {
+  assert.ok(!isFilled({ text: '', value: null }))
+  assert.ok(isFilled({ text: '', value: 1 }))
+  assert.ok(isFilled({ text: 'а', value: null }))
+})
+

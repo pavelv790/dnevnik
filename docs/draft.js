@@ -5,7 +5,8 @@ export function today(now = new Date()) {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
 }
 
-// Въпросите, докато не са сменени. type: 'text' = текст, 'number' = число от 1 до 10
+// Въпросите, докато не са сменени. type: 'text' = текст, 'number' = число от 1 до 10,
+// 'list' = списък с оценки: неща, всяко с оценка от 1 до 10 или без
 export const DEFAULT_QUESTIONS = [
   { id: 'gave', title: 'Какво ми даде сили днес?', type: 'text' },
   { id: 'took', title: 'Какво ми ги отне?', type: 'text' },
@@ -19,7 +20,7 @@ const newAnswer = ({ id, title, type }, isPrivate = false) => ({
   question: id,
   title,
   type,
-  ...(type === 'number' ? { value: null } : { text: '' }),
+  ...(type === 'number' ? { value: null } : type === 'list' ? { items: [] } : { text: '' }),
   private: isPrivate,
 })
 
@@ -29,8 +30,14 @@ export const newEntry = (date, questions) => ({
   answers: questions.map((question) => newAnswer(question)),
 })
 
-const isAnswered = (answer) =>
-  answer.type === 'number' ? answer.value !== null : answer.text !== ''
+// Ред от списък с оценки, в който има нещо
+export const isFilled = ({ text, value }) => text !== '' || value !== null
+
+const isAnswered = (answer) => {
+  if (answer.type === 'number') return answer.value !== null
+  if (answer.type === 'list') return answer.items.length > 0
+  return answer.text !== ''
+}
 
 // Празен нов запис не се записва: ден без запис просто го няма
 export const isEmpty = ({ answers }) =>

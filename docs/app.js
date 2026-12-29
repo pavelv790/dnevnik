@@ -1,5 +1,6 @@
 import {
-  applyQuestions, cleanTitle, createSaver, DEFAULT_QUESTIONS, isEmpty, newEntry, today, upgradeEntry,
+  applyQuestions, cleanTitle, createSaver, DEFAULT_QUESTIONS, isEmpty, isFilled, newEntry, today,
+  upgradeEntry,
 } from './draft.js'
 import * as vault from './vault.js'
 
@@ -367,6 +368,12 @@ function showSettings(session, notice = '') {
   onAction('back', () => settingsBack())
   onAction('questions', () => showQuestions(session))
   onAction('change', () => showLockForm('change', undefined, session))
+  onAction('guide', () => showGuide(session))
+}
+
+function showGuide(session) {
+  show('guide', { session })
+  onAction('back', () => showSettings(session))
 }
 
 function openDay(session, date, notice = '') {
@@ -405,7 +412,7 @@ function autosave(put, warning) {
   }
 }
 
-const TYPES = { text: 'текст', number: 'число от 1 до 10' }
+const TYPES = { text: 'текст', number: 'число от 1 до 10', list: 'списък с оценки' }
 
 function showQuestions(session) {
   return withEntries(session, (data) => {
@@ -519,11 +526,21 @@ function answerSection(answer, keep) {
     return section
   }
 
-  const scale = section.querySelector('.scale')
-  scale.setAttribute('aria-label', answer.title)
+  if (answer.type === 'list') {
+    listRows(section, answer, keep)
+    return section
+  }
+
+  fillScale(section.querySelector('.scale'), answer.title, answer, keep)
+  return section
+}
+
+// Бутоните от 1 до 10; второ докосване на избраното число го маха
+function fillScale(scale, label, target, changed) {
+  scale.setAttribute('aria-label', label)
   const showValue = () => {
     for (const button of scale.children) {
-      button.setAttribute('aria-pressed', String(Number(button.textContent) === answer.value))
+      button.setAttribute('aria-pressed', String(Number(button.textContent) === target.value))
     }
   }
   for (let value = 1; value <= 10; value += 1) {
@@ -531,14 +548,63 @@ function answerSection(answer, keep) {
     button.type = 'button'
     button.textContent = value
     button.addEventListener('click', () => {
-      answer.value = answer.value === value ? null : value
+      target.value = target.value === value ? null : value
       showValue()
-      keep()
+      changed()
     })
     scale.append(button)
   }
   showValue()
-  return section
+}
+
+// Списък с оценки: по едно нещо на ред. В записа влизат само редовете, в които има нещо.
+function listRows(section, answer, keep) {
+  const list = section.querySelector('.rows')
+  const rows = answer.items.map((row) => ({ ...row }))
+  const addBlank = () => rows.push({ text: '', value: null })
+  if (!rows.length) addBlank()
+  const changed = () => {
+    answer.items = rows.filter(isFilled).map((row) => ({ ...row }))
+    keep()
+  }
+
+  function rowItem(row, index) {
+    const item = copyOf('list-row').firstElementChild
+    const name = `Нещо ${index + 1}`
+    item.querySelector('[data-part="number"]').textContent = name
+    const field = item.querySelector('textarea')
+    field.value = row.text
+    field.addEventListener('input', () => {
+      row.text = field.value
+      changed()
+    })
+    fillScale(item.querySelector('.scale'), `${answer.title} ${name}, оценка`, row, changed)
+    item.querySelector('[data-action="remove"]').addEventListener('click', async () => {
+      // Празният ред изчезва веднага; за попълнения се пита
+      if (isFilled(row)) {
+        const from = screen
+        const what = row.text.trim() ? `„${row.text.trim()}“` : name
+        if (await ask('remove-row', `Да махна ли ${what}?`) !== 'yes' || from !== screen) return
+      }
+      const filled = isFilled(row)
+      rows.splice(rows.indexOf(row), 1)
+      if (!rows.length) addBlank()
+      render()
+      if (filled) changed()
+    })
+    return item
+  }
+
+  const render = () => list.replaceChildren(...rows.map(rowItem))
+  render()
+  section.querySelector('[data-action="more"]').addEventListener('click', () => {
+    // Вече има празен ред накрая: пише се в него, вместо да се трупат празни
+    if (isFilled(rows.at(-1))) {
+      addBlank()
+      list.append(rowItem(rows.at(-1), rows.length - 1))
+    }
+    list.lastElementChild.querySelector('textarea').focus()
+  })
 }
 
 function showEntry(session, entry, { stored, notice, warning }) {
@@ -556,7 +622,6 @@ function showEntry(session, entry, { stored, notice, warning }) {
   const showDate = () => {
     const isToday = entry.date === today()
     days.textContent = isToday ? 'Всички дни' : '‹ Назад'
-    days.classList.toggle('back', !isToday)
     fields.date.value = entry.date
     main.querySelector('[data-part="weekday"]').textContent = dayName(entry.date)
     main.querySelector('[data-part="old"]').hidden = !stored || entry.date >= today()
