@@ -59,7 +59,7 @@ input:not([type="checkbox"], [type="radio"]), textarea {
   color: inherit;
   font: inherit;
 }
-button {
+button, summary {
   display: block;
   width: 100%;
   min-height: 50px;
@@ -75,7 +75,8 @@ button {
 button:disabled { opacity: .6; }
 button.danger { background: var(--danger); color: var(--bg); }
 button.link { background: none; color: var(--accent); text-decoration: underline; }
-summary { min-height: 44px; padding: 8px 0; }
+summary { padding: 11px 16px; text-align: center; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
 dialog {
   max-width: 420px;
   border: 0;

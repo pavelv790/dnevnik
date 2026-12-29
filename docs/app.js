@@ -13,8 +13,7 @@ let lock // заключването, както е записано в теле
 let locksOnLeave = false
 let screen = 0 // расте при всяка смяна на екрана
 let openSession = null // отключеният дневник на екрана; null = заключено
-let beforeLeave = null // пита преди напускане на екрана; връща дали може
-let newQuestion = null // написан, но още недобавен въпрос: { title, type }
+let onLeave = null // какво да се довърши, преди екранът да се смени или заключи
 const saver = createSaver(vault.saveEntry)
 const questionSaver = createSaver((session, { questions }) => vault.saveQuestions(session, questions))
 const lockNow = document.getElementById('lock-now')
@@ -29,7 +28,6 @@ const copyOf = (name) => document.getElementById(name).content.cloneNode(true)
 function forgetUnsaved() {
   saver.clear()
   questionSaver.clear()
-  newQuestion = null
 }
 
 function showToday() {
@@ -44,14 +42,15 @@ function show(name, { lockOnLeave = true, session = null } = {}) {
   if (!HIDES_TEXT) for (const input of main.querySelectorAll('input.secret')) input.type = 'password'
   screen += 1
   openSession = session
-  beforeLeave = null
+  onLeave = null
   lockNow.hidden = settings.hidden = !session
   locksOnLeave = lockOnLeave
   scrollTo(0, 0)
 }
 
-async function leave(work) {
-  if (!beforeLeave || await beforeLeave()) work()
+function leave(work) {
+  onLeave?.()
+  work()
 }
 
 const text = (name, value) => { main.querySelector(`[data-text="${name}"]`).textContent = value }
@@ -138,6 +137,7 @@ async function start() {
 }
 
 function showLocked(notice = '') {
+  onLeave?.()
   show('locked')
   const names = NAMES[lock.kind]
   const form = main.querySelector('form')
@@ -466,36 +466,21 @@ function showQuestions(session) {
 
     const form = main.querySelector('form')
     const { title: titleField, type } = form.elements
-    // Написаното остава тук и след заключване, докато не се добави или откаже
-    if (newQuestion) {
-      titleField.value = newQuestion.title
-      type.value = newQuestion.type
-    }
-    form.addEventListener('input', () => {
-      newQuestion = cleanTitle(titleField.value) ? { title: titleField.value, type: type.value } : null
-    })
     function addQuestion() {
-      questions.push({ id: crypto.randomUUID(), title: cleanTitle(titleField.value), type: type.value })
-      newQuestion = null
+      const title = cleanTitle(titleField.value)
+      if (!title) return false
+      questions.push({ id: crypto.randomUUID(), title, type: type.value })
       form.reset()
       render()
       keep()
-    }
-    onSubmit(form, async () => {
-      if (!cleanTitle(titleField.value)) throw new InputError('Напиши въпроса.')
-      addQuestion()
-      list.lastElementChild.scrollIntoView({ block: 'center' })
-    })
-    beforeLeave = async () => {
-      const title = cleanTitle(titleField.value)
-      if (!title) return true
-      const from = screen
-      const answer = await ask('add-question', `Да добавя ли „${title}“?`)
-      if (!answer || from !== screen) return false
-      if (answer === 'yes') addQuestion()
-      newQuestion = null
       return true
     }
+    onSubmit(form, async () => {
+      if (!addQuestion()) throw new InputError('Напиши въпроса.')
+      list.lastElementChild.scrollIntoView({ block: 'center' })
+    })
+    // Написаното се добавя и без бутона: при излизане от екрана и при заключване
+    onLeave = addQuestion
     onAction('today', () => leave(() => openDay(session, today())))
     onAction('days', () => leave(() => showDiary(session)))
   })
