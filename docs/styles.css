@@ -1,0 +1,19 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f7f4ee;
+  --text: #24303a;
+  --muted: #5f6b75;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151b20; --text: #e8e6e1; --muted: #9aa5ae; }
+}
+body {
+  margin: 0;
+  padding: 24px 20px;
+  background: var(--bg);
+  color: var(--text);
+  font: 18px/1.5 system-ui, sans-serif;
+}
+h1 { margin: 0; font-size: 28px; }
+#today { margin: 4px 0 0; color: var(--muted); }
+.empty { margin-top: 30vh; text-align: center; color: var(--muted); }

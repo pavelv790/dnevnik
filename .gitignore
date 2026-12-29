@@ -1,0 +1,16 @@
+node_modules/
+.claude/
+
+# Записи, изпратени файлове и копия: никога в git (кодът в GitHub е публичен)
+*.txt
+*.csv
+*.zip
+*.dnevnik
+dnevnik-*
+*дневник*
+*Дневник*
+backups/
+exports/
+*.json
+!package.json
+!package-lock.json

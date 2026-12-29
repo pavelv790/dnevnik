@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Приложението не може да зарежда или изпраща нищо към чужди адреси -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#2f4858">
+  <title>Дневник</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Дневник</h1>
+    <p id="today"></p>
+  </header>
+  <main>
+    <p class="empty">Още няма записи.</p>
+  </main>
+</body>
+</html>
