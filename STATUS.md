@@ -13,8 +13,8 @@ Last updated: 2026-12-29.
 
 ## Next
 1. Owner's phone report on 3а (2026-12-29): questions „do not always appear“, one „vanished“ without „Махни“, „Запис за днес“ „does not always work“. Findings (1300+ random UI actions: storage is correct): (a) REPRODUCED: text typed in „Нов въпрос“ is silently lost when leaving the screen without „Добави въпроса“; (b) REPRODUCED: after unlocking, the last open OLD day is reopened, so new questions seem missing. „Запис за днес“ itself always opened today's entry. Fixes for (a), (b) and the new „Настройки“ screen: approved by the owner („Решено след проверката на стъпка 3а“ in `SPEC.md`), built, checked on the computer and committed with the owner's „да“ (a8e7f24). Waiting: upload by the owner, phone check (also: does „Запис за днес“ ever fail on the phone; not reproduced on the computer), then 3б.
-   Follow-up of 2026-12-30 (typed question is added by itself, „Към днешния ден“, guide as a button): built, checked on the computer and committed with the owner's „да“; not uploaded yet.
-   „‹ Назад“ button inside the app: approved by the owner on 2026-12-30 (instead of handling the phone's own Back, which probably still leaves the app), in progress.
+   Follow-up of 2026-12-30 (typed question is added by itself, „Към днешния ден“, guide as a button): built, checked on the computer and committed with the owner's „да“ (6f69c40); not uploaded yet.
+   „‹ Назад“ button inside the app: approved by the owner on 2026-12-30 (instead of handling the phone's own Back, which probably still leaves the app): built, checked on the computer and committed with the owner's „да“ (commit "Back button"). Waiting: upload by the owner (6f69c40 and this one), phone check, then 3б.
 2. Step 3б (list with scores, Sonnet), then 3в (delete all, Sonnet), both BEFORE step 4. Both steps and all decisions are APPROVED: `SPEC.md`, „Решено за въпросите и изтриването“ and „Предложено от Claude и одобрено от теб“; do not re-ask.
 3. Step 4: sending a period as a text file (Opus).
 

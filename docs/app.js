@@ -13,6 +13,7 @@ let lock // заключването, както е записано в теле
 let locksOnLeave = false
 let screen = 0 // расте при всяка смяна на екрана
 let openSession = null // отключеният дневник на екрана; null = заключено
+let settingsBack = null // къде връща „Назад“ от „Настройки“: последният отворен ден или списъкът
 let onLeave = null // какво да се довърши, преди екранът да се смени или заключи
 const saver = createSaver(vault.saveEntry)
 const questionSaver = createSaver((session, { questions }) => vault.saveQuestions(session, questions))
@@ -43,6 +44,7 @@ function show(name, { lockOnLeave = true, session = null } = {}) {
   screen += 1
   openSession = session
   onLeave = null
+  if (!session) settingsBack = null
   lockNow.hidden = settings.hidden = !session
   locksOnLeave = lockOnLeave
   scrollTo(0, 0)
@@ -248,6 +250,8 @@ function showLockForm(mode, raw, session) {
   showKind()
   revealToggle(form)
 
+  if (mode === 'change') onAction('back', () => showSettings(session))
+  else main.querySelector('[data-action="back"]').remove()
   if (mode === 'create') main.querySelector('[data-action="cancel"]').remove()
   else onAction('cancel', () => (mode === 'change' ? showSettings(session) : showLocked()))
 
@@ -339,6 +343,8 @@ function showDiary(session, notice = '') {
   return withEntries(session, (data) => {
     const { entries, damaged } = data
     show('diary', { session })
+    settingsBack = () => showDiary(session)
+    onAction('back', () => openDay(session, today()))
     main.querySelector('.notice').textContent = notice
     main.querySelector('.error').textContent = problemsIn(data)
     if (entries.length || damaged.length) main.querySelector('.empty').remove()
@@ -358,7 +364,7 @@ function showDiary(session, notice = '') {
 function showSettings(session, notice = '') {
   show('settings', { session })
   main.querySelector('.notice').textContent = notice
-  onAction('days', () => showDiary(session))
+  onAction('back', () => settingsBack())
   onAction('questions', () => showQuestions(session))
   onAction('change', () => showLockForm('change', undefined, session))
 }
@@ -482,7 +488,7 @@ function showQuestions(session) {
     // Написаното се добавя и без бутона: при излизане от екрана и при заключване
     onLeave = addQuestion
     onAction('today', () => leave(() => openDay(session, today())))
-    onAction('days', () => leave(() => showDiary(session)))
+    onAction('back', () => leave(() => showSettings(session)))
   })
 }
 
@@ -537,6 +543,8 @@ function answerSection(answer, keep) {
 
 function showEntry(session, entry, { stored, notice, warning }) {
   show('entry', { session })
+  settingsBack = () => openDay(session, entry.date)
+  const days = main.querySelector('[data-action="days"]')
   const form = main.querySelector('form')
   const fields = form.elements
   const error = main.querySelector('.error')
@@ -546,6 +554,9 @@ function showEntry(session, entry, { stored, notice, warning }) {
   remove.hidden = !stored
 
   const showDate = () => {
+    const isToday = entry.date === today()
+    days.textContent = isToday ? 'Всички дни' : '‹ Назад'
+    days.classList.toggle('back', !isToday)
     fields.date.value = entry.date
     main.querySelector('[data-part="weekday"]').textContent = dayName(entry.date)
     main.querySelector('[data-part="old"]').hidden = !stored || entry.date >= today()
@@ -595,7 +606,7 @@ function showEntry(session, entry, { stored, notice, warning }) {
     })
   })
 
-  onAction('days', () => showDiary(session))
+  days.addEventListener('click', () => showDiary(session))
   onAction('delete', async () => {
     const from = screen
     const answer = await ask('delete-entry', `Да изтрия ли записа за ${dayName(entry.date)}?`)
