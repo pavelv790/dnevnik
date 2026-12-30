@@ -4,7 +4,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 
 ## Shape
 - Plain HTML/CSS/JS PWA, no framework, **no build step**. `docs/` IS the published site (GitHub Pages: branch `main`, folder `/docs`). The repo is public: no real data ever.
-- `docs/index.html` (CSP `default-src 'self'`: nothing can be loaded from or sent to other hosts), `app.js` (screens), `search.js` (search, no UI), `backup.js` (full copy: file format, comparison, restore plan; no UI, no storage), `vault.js` (encryption and storage, no UI), `styles.css`, `manifest.webmanifest`, `sw.js`, `icons/`.
+- `docs/index.html` (CSP `default-src 'self'`: nothing can be loaded from or sent to other hosts), `app.js` (screens), `search.js` (search, no UI), `send.js` (export files, no UI), `backup.js` (full copy: file format, comparison, restore plan; no UI, no storage), `vault.js` (encryption and storage, no UI), `styles.css`, `manifest.webmanifest`, `sw.js`, `icons/`.
 - All URLs relative (site lives in a subfolder). The manifest has no `id` on purpose (it would resolve against the origin root).
 - `tools/make-icons.mjs` (`npm run icons`) draws the PNG icons.
 
@@ -15,7 +15,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - `saveEntry(session, entry)` (no `id` = new), `loadEntries(session)` returns `{entries, damaged}` (show `damaged`, never ignore it; `offerCleanup` puts a delete button under the message on „Всички дни“, a day and „Пълно копие“; never delete them automatically: a bug could make healthy entries look damaged), `deleteEntry(session, id)`.
 
 ## Evening entry (`docs/draft.js`, `docs/app.js`)
-- Entry: `{id, date: 'YYYY-MM-DD' (local), answers: [{question: <question id>, title, type: 'text'|'number'|'list', text | value: 1..10|null | items: [{text, value: 1..10|null}], private}]}`. The full copy uses this shape (a change needs a new `FORMAT` in `backup.js`); step 4 will too. The title is stored in the entry, so later question changes never touch old entries.
+- Entry: `{id, date: 'YYYY-MM-DD' (local), answers: [{question: <question id>, title, type: 'text'|'number'|'list', text | value: 1..10|null | items: [{text, value: 1..10|null}], private}]}`. The full copy uses this shape (a change needs a new `FORMAT` in `backup.js`); `send.js` reads it too. The title is stored in the entry, so later question changes never touch old entries.
 - Entries from step 3 (`{gave, took, mood}`) are converted in memory by `upgradeEntry` (in `readEntries`) and rewritten only when edited. Keep it: such rows may exist in storage and must stay readable.
 - One entry per date (owner). Not enforced by storage; the UI opens the existing one. A damaged row has an unreadable date, so a new entry for that date is possible; the damaged row stays.
 - `createSaver`: every input is saved at once, one write at a time, latest wins; a failed write stays in memory (also while locked) and is retried. Delete goes through `saver.drop` first. All reads go through `readEntries` (flush + merge unsaved).
@@ -32,11 +32,11 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 ## Questions (step 3а)
 - List of `{id, title, type, private?}`; the order is the display order. Stored encrypted in `meta['questions']` as `{iv, data}` (AAD `diaryId:questions`); no DB version change. Missing = `DEFAULT_QUESTIONS`; unreadable = defaults plus a visible warning. `wipeDiary` („Започни отначало“) removes them too.
 - `applyQuestions(entry, questions)` runs when TODAY's stored entry is opened (in memory; stored on the next edit): answered stay with their old title, unanswered are replaced, answered ones of removed questions go last. A replaced question inherits `private`. New entries for any date use the current questions; other stored days are never changed.
-- `private: true` = „Винаги „Само за мен““ (owner, 2026-12-30): new answers start with the toggle on; a manual change is for that day only. Turning it on also marks today's stored answer and saves it at once (`makePrivate`), so step 4 sees it; turning it off removes nothing. `isEmpty(entry, questions)` ignores a toggle that comes from the question.
+- `private: true` = „Винаги „Само за мен““ (owner, 2026-12-30): new answers start with the toggle on; a manual change is for that day only. Turning it on also marks today's stored answer and saves it at once (`makePrivate`), so „Изпращане“ sees it; turning it off removes nothing. `isEmpty(entry, questions)` ignores a toggle that comes from the question.
 - Same id + changed title = renamed. The type cannot be changed (remove and add; owner approved).
 - Titles are saved while typing through `questionSaver` (same `createSaver`). While the field is blank the previous title is kept and it is restored on blur. Text typed in „Нов въпрос“ is added automatically on leaving the screen and on locking (`onLeave = addQuestion`; owner, 2026-12-30); „Добави въпроса“ is for adding several in a row.
 - A new type needs: `newAnswer`, `isAnswered`, `TYPES`, a template `answer-<type>` and its branch in `answerSection`, a radio in the template `questions`.
-- List with scores (3б): `items` holds only rows with text or a score (`isFilled`); `listRows` keeps the blank rows on screen only, so an emptied row disappears on the next opening. „Махни“ per row (owner, 2026-12-30) asks only if the row is filled (dialog `remove-row`). No limit on rows. Step 4 must export `items`.
+- List with scores (3б): `items` holds only rows with text or a score (`isFilled`); `listRows` keeps the blank rows on screen only, so an emptied row disappears on the next opening. „Махни“ per row (owner, 2026-12-30) asks only if the row is filled (dialog `remove-row`). No limit on rows.
 
 ## Questions in a past day (step 3г)
 - Past = `entry.date < today()` (also an unsaved „Пиша за вчера“ day). Only there: „Добави въпрос към този ден“ (current questions not in the day by title + type, or a new one-off) and „Махни въпроса“ under each answer (dialog `drop-answer` only if answered). The permanent list is never touched. `missingFrom` / `addQuestionTo` in `draft.js`; a one-off question has a random id that exists only in that entry.
@@ -57,6 +57,13 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - The phone's file window hides the page, so the diary locks. `restoring = {file, choice, safety, atSafety}` survives the lock (no diary text in it); the file and the diary are read again on every screen. Unlocking continues the restore; any other screen cancels it (`show`).
 - Before writing: a copy of the present state (skipped only for an empty diary with untouched questions). `state` = SHA-256 of entries + questions; if the diary changed since that copy, it is asked for again. The browser cannot tell whether a download was saved, hence „Файлът е запазен, продължи“.
 - `meta['copy']` = sealed date of the last copy (not set by the safety copy or by a restore). `copyReminder`: quiet row on today's entry after `REMIND_AFTER` = 7 days (owner), hidden with no entries.
+
+## Sending (step 4, `docs/send.js`)
+- `selectDays(entries, chosen)` is the ONLY place that decides what leaves the diary; the three makers (`FORMATS`: word, html, text) receive only its result. `chosen` = Set of answer objects ticked by the owner. Omitted private answers leave no trace (no title, no empty day; the file name and title come from the days in the file). Included ones get „(само за мен)“ after the title: `Ментор` must never send those to an AI.
+- `showSend`: nothing is stored; ticks are cleared on period change, after every send/save and by locking. With ticks, dialog `send-private` shows the full text again before the file is given.
+- `exposedIn`: old answers not marked private to a question that is now „Винаги „Само за мен““ do go into the file (old days are never changed, owner), so the screen warns.
+- Web Share: Chromium shares only whitelisted extensions (`.txt`, `.html` yes, `.docx` no), hence `direct`. `navigator.share` needs the user's tap, so the file is built before it from data already read. The share window may hide the page and lock the diary; harmless. If sharing fails: message to use „Запази в телефона“.
+- `.docx` is written by hand (stored zip + 5 XML parts); control characters are stripped because Word rejects the whole file. `.txt` starts with a BOM. No limits.
 
 ## Screens (`docs/app.js`)
 - Sticky header (owner, 2026-12-30): `show()` moves the template's „Назад“ / „Всички дни“ button (`[data-action="back"|"days"]`) out of `main` into `header #nav` and hides the `h1` (`setNav`). `onAction` looks in `main`, then `nav`. Code that needs that button must query `nav`. Destructive buttons and the restore „Продължи“ stay in the page on purpose. `@media (max-width: 359px)` shrinks header buttons to keep one row.
@@ -82,7 +89,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 `npm run check` = `node --test` + `eslint .`. The local hook `.git/hooks/pre-commit` runs it (not tracked by git). `test/vault.test.js` uses `fake-indexeddb` (dev only) and invented data.
 
 ## Data safety
-`.gitignore` blocks `*.txt`, `*.csv`, `*.zip`, `*.json` (except package files), `dnevnik-*`, `*дневник*`, `backups/`, `exports/`. Exported files (step 4) must be named `dnevnik-*`; backups (step 5) already are.
+`.gitignore` blocks `*.txt`, `*.csv`, `*.zip`, `*.json` (except package files), `dnevnik-*`, `*дневник*`, `backups/`, `exports/`. Exported files and backups are named `dnevnik-*`.
 
 ## Limits
 PIN is digits only. Numbers are 1..10 (owner). A question without text is not stored (owner approved). No limit on the number or length of questions. `ITERATIONS` = 1,000,000 (delay per attempt). No limit on attempts, lengths or entries.

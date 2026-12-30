@@ -11,6 +11,13 @@ export function dayBefore(date) {
   return today(day)
 }
 
+export const asDate = (date) => new Date(`${date}T12:00`)
+const DAY = { day: 'numeric', month: 'long', year: 'numeric' }
+export const dayName = (date) =>
+  new Intl.DateTimeFormat('bg-BG', { weekday: 'long', ...DAY }).format(asDate(date))
+// Датата без деня от седмицата: „3 януари 2027 г.“
+export const shortDay = (date) => new Intl.DateTimeFormat('bg-BG', DAY).format(asDate(date))
+
 // Въпросите, докато не са сменени. type: 'text' = текст, 'number' = число от 1 до 10,
 // 'list' = списък с оценки: неща, всяко с оценка от 1 до 10 или без.
 // private: true = винаги „Само за мен“: всеки нов отговор започва с включено ключе

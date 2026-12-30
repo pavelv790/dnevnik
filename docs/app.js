@@ -2,11 +2,12 @@ import {
   BackupError, compare, copyReminder, fileName, isNothingNew, makeBackup, newChoice, planRestore, readBackup, versionOf,
 } from './backup.js'
 import {
-  addQuestionTo, applyQuestions, cleanTitle, createSaver, dayBefore, DEFAULT_QUESTIONS, isAnswered, isEmpty, isFilled,
-  makePrivate, missingFrom, newEntry, today, upgradeEntry,
+  addQuestionTo, applyQuestions, asDate, cleanTitle, createSaver, dayBefore, dayName, DEFAULT_QUESTIONS, isAnswered,
+  isEmpty, isFilled, makePrivate, missingFrom, newEntry, shortDay, today, upgradeEntry,
 } from './draft.js'
 import { RELEASE } from './release.js'
 import { findInEntry, searchPattern } from './search.js'
+import { exposedIn, FORMATS, inPeriod, lastWeek, linesOf, makeFile, privateIn, selectDays } from './send.js'
 import * as vault from './vault.js'
 
 const main = document.querySelector('main')
@@ -332,10 +333,6 @@ function showLockForm(mode, raw, session) {
   })
 }
 
-const asDate = (date) => new Date(`${date}T12:00`)
-const dayName = (date) => new Intl.DateTimeFormat('bg-BG', {
-  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-}).format(asDate(date))
 
 // „Декември 2026“
 function monthName(date) {
@@ -572,26 +569,25 @@ function showSettings(session, notice = '') {
   onAction('questions', () => showQuestions(session))
   onAction('change', () => showLockForm('change', undefined, session))
   onAction('backup', () => showBackup(session))
+  onAction('send', () => showSend(session))
   onAction('guide', () => showGuide(session))
 }
 
-// Датата без деня от седмицата: „3 януари 2027 г.“
-const shortDay = (date) => new Intl.DateTimeFormat('bg-BG', {
-  day: 'numeric', month: 'long', year: 'numeric',
-}).format(date)
 const countOf = (number, one, many) => `${number} ${number === 1 ? one : many}`
 
 // Подава файла на телефона. Дали е запазен, браузърът не казва.
-function download(name, content) {
+function download(file) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
-  link.download = name
+  link.href = URL.createObjectURL(file)
+  link.download = file.name
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
 }
 
 const backupOf = ({ entries, questions, damaged, questionsDamaged }) =>
   makeBackup({ entries, questions: questionsDamaged ? null : questions, damaged: damaged.length })
+
+const backupFile = (name, data) => new File([backupOf(data)], name, { type: 'application/json' })
 
 const NOT_IN_COPY = ({ damaged, questionsDamaged }) => [
   damaged.length === 1 && 'Един запис е повреден и не е в копието.',
@@ -609,7 +605,7 @@ function showBackup(session, notice = '') {
     main.querySelector('.notice').textContent = notice
     offerCleanup(session, data, (done) => showBackup(session, done))
     const showLast = (date) => text('last', date
-      ? `Последното копие е от ${shortDay(asDate(date))}`
+      ? `Последното копие е от ${shortDay(date)}`
       : 'Още няма копие.')
     showLast(data.lastCopy)
     onAction('copy', async () => {
@@ -619,7 +615,7 @@ function showBackup(session, notice = '') {
         const name = fileName()
         const latest = await readEntries(session)
         if (from !== screen) return
-        download(name, backupOf(latest))
+        download(backupFile(name, latest))
         main.querySelector('.notice').textContent =
           `В копието има ${countOf(latest.entries.length, 'запис', 'записа')}. Файлът е ${name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“) и го прехвърли на компютъра.`
         error.textContent = NOT_IN_COPY(latest)
@@ -654,29 +650,25 @@ function pickFile({ diaryId }) {
   picker.click()
 }
 
+// Въпросът и целият отговор
+function saidPart(answer) {
+  const part = document.createElement('p')
+  part.className = 'said'
+  const title = document.createElement('strong')
+  title.textContent = answer.title
+  part.append(title, linesOf(answer).join('\n'))
+  if (answer.private) {
+    const mark = document.createElement('small')
+    mark.textContent = 'Само за мен'
+    part.append(mark)
+  }
+  return part
+}
+
 // Какво пише в един запис
 function contentOf(entry) {
   const answers = entry.answers.filter(isAnswered)
-  if (!answers.length) return ['Празен запис.']
-  return answers.map((answer) => {
-    const part = document.createElement('p')
-    part.className = 'said'
-    const title = document.createElement('strong')
-    title.textContent = answer.title
-    const value = {
-      text: () => answer.text,
-      number: () => String(answer.value),
-      list: () => answer.items.filter(isFilled)
-        .map((row) => [row.text, row.value].filter((item) => item !== '' && item !== null).join(' · ')).join('\n'),
-    }[answer.type]()
-    part.append(title, value)
-    if (answer.private) {
-      const mark = document.createElement('small')
-      mark.textContent = 'Само за мен'
-      part.append(mark)
-    }
-    return part
-  })
+  return answers.length ? answers.map(saidPart) : ['Празен запис.']
 }
 
 const titleOf = (question) => question.title + (question.private ? ' (винаги „Само за мен“)' : '')
@@ -714,7 +706,7 @@ function showRestore(session) {
   return withRestore(session, ({ backup, phone, diff, choice }) => {
     show('restore', { session })
     for (const name of ['back', 'cancel']) onAction(name, () => showBackup(session))
-    text('about', `${backup.created ? `Копието е от ${shortDay(backup.created)} ` : ''}В него има ${countOf(backup.entries.length, 'запис', 'записа')}.`)
+    text('about', `${backup.created ? `Копието е от ${shortDay(today(new Date(backup.created)))} ` : ''}В него има ${countOf(backup.entries.length, 'запис', 'записа')}.`)
     const error = main.querySelector('.error')
     error.textContent = [
       backup.badEntries && `Във файла има ${countOf(backup.badEntries, 'запис, който не може да се прочете', 'записа, които не могат да се прочетат')}.`,
@@ -858,7 +850,7 @@ function showSafety(session) {
     main.querySelector('.error').textContent = NOT_IN_COPY(phone)
     onAction('copy', () => {
       const name = fileName('dnevnik-predi-vazstanovyavane')
-      download(name, backupOf(phone))
+      download(backupFile(name, phone))
       mine.safety = { name, state }
       showMade()
     })
@@ -910,6 +902,155 @@ function confirmRestore(session, state) {
       const notice = main.querySelector('[data-action="forgot"]') && main.querySelector('.notice')
       if (notice) notice.textContent = 'Възстановяването завърши.'
     }
+  })
+}
+
+const PRIVATE_ANSWERS = (count) => countOf(count, 'отговор', 'отговора') + ' „Само за мен“'
+
+function showSend(session) {
+  return withEntries(session, (data) => {
+    show('send', { session })
+    onAction('back', () => showSettings(session))
+    const part = (name) => main.querySelector(`[data-part="${name}"]`)
+    const notice = main.querySelector('.notice')
+    const error = main.querySelector('.error')
+    const fields = main.querySelector('form').elements
+    const buttons = { share: main.querySelector('[data-action="share"]'), save: main.querySelector('[data-action="save"]') }
+    const list = part('private').querySelector('ul')
+    const problems = data.damaged.length ? `${DAMAGED(data.damaged.length)} Във файла няма да ${data.damaged.length === 1 ? 'влезе' : 'влязат'}.` : ''
+    error.textContent = problems
+
+    const week = lastWeek()
+    fields.from.value = week.from
+    fields.to.value = week.to
+    text('week', `${shortDay(week.from)} – ${shortDay(week.to)}`)
+
+    let entries = [] // записите в избрания период
+    let hidden = [] // отговорите „Само за мен“ в тях
+    const chosen = new Set() // отбелязаните от тях; живее само докато екранът е отворен
+
+    // Какво не е наред с датите; '' = наред
+    function periodProblem() {
+      if (fields.period.value !== 'dates') return ''
+      if (!fields.from.value || !fields.to.value) return 'Избери двете дати.'
+      return fields.from.value > fields.to.value ? 'Първата дата е след втората.' : ''
+    }
+
+    function showSummary() {
+      const days = selectDays(entries, chosen)
+      const left = hidden.length - chosen.size
+      text('summary', periodProblem() || [
+        days.length
+          ? `Във файла ${days.length === 1 ? 'влиза 1 ден' : `влизат ${days.length} дни`}${chosen.size ? `, с ${PRIVATE_ANSWERS(chosen.size)}` : ''}.`
+          : 'Засега няма какво да се изпрати за този период.',
+        left && `Без ${PRIVATE_ANSWERS(left)}.`,
+      ].filter(Boolean).join(' '))
+      const { direct } = FORMATS[fields.format.value]
+      buttons.share.hidden = !direct
+      part('word').hidden = direct
+      buttons.save.classList.toggle('plain', direct)
+      for (const button of Object.values(buttons)) button.disabled = !days.length
+    }
+
+    function showPrivate() {
+      const open = fields.private.checked
+      part('choose').hidden = !open
+      list.replaceChildren(...(open ? hidden : []).map(({ date, answer }) => {
+        const item = copyOf('send-answer').firstElementChild
+        const box = item.querySelector('input')
+        item.querySelector('[data-part="title"]').textContent = dayName(date)
+        item.querySelector('[data-part="content"]').append(saidPart(answer))
+        box.checked = chosen.has(answer)
+        box.addEventListener('change', () => {
+          if (box.checked) chosen.add(answer)
+          else chosen.delete(answer)
+          showSummary()
+        })
+        return item
+      }))
+      showSummary()
+    }
+
+    // Всяка смяна на периода и всяко изпращане започват без „Само за мен“
+    function startOver() {
+      const period = { week, dates: { from: fields.from.value, to: fields.to.value }, all: null }[fields.period.value]
+      part('dates').hidden = fields.period.value !== 'dates'
+      entries = periodProblem() ? [] : inPeriod(data.entries, period)
+      hidden = privateIn(entries)
+      chosen.clear()
+      fields.private.checked = false
+      part('private').hidden = !hidden.length
+      const exposed = exposedIn(entries, data.questions).length
+      main.querySelector('.warn').textContent = exposed
+        ? `Внимание: ${exposed === 1 ? 'влиза 1 стар отговор' : `влизат ${exposed} стари отговора`} на въпрос, който сега е винаги „Само за мен“. В онзи ден не е отбелязан. Ако не искаш да тръгне, отвори деня и включи „Само за мен“ под отговора.`
+        : ''
+      showPrivate()
+    }
+    startOver()
+
+    const form = main.querySelector('form')
+    form.addEventListener('submit', (event) => event.preventDefault())
+    // Нов избор: съобщението за предишния файл вече не важи
+    form.addEventListener('change', () => {
+      notice.textContent = ''
+      error.textContent = problems
+    })
+    for (const field of [...fields.period, fields.from, fields.to]) field.addEventListener('change', startOver)
+    for (const field of fields.format) field.addEventListener('change', showSummary)
+    fields.private.addEventListener('change', () => {
+      chosen.clear()
+      showPrivate()
+    })
+    onAction('all', () => {
+      for (const { answer } of hidden) chosen.add(answer)
+      showPrivate()
+    })
+
+    async function send(give) {
+      const from = screen
+      const days = selectDays(entries, chosen)
+      if (!days.length) return
+      const file = makeFile(days, fields.format.value)
+      notice.textContent = ''
+      error.textContent = problems
+      if (chosen.size) {
+        const answer = ask('send-private', `${chosen.size === 1 ? 'Влиза' : 'Влизат'} и ${PRIVATE_ANSWERS(chosen.size)}`)
+        main.querySelector('dialog [data-part="said"]').append(...hidden
+          .filter((item) => chosen.has(item.answer))
+          .flatMap(({ date, answer: said }) => {
+            const day = document.createElement('p')
+            day.className = 'hint'
+            day.textContent = dayName(date)
+            return [day, saidPart(said)]
+          }))
+        if (await answer !== 'yes' || from !== screen) return
+      }
+      const done = await give(file)
+      if (from !== screen || !done) return
+      startOver()
+      scrollTo(0, 0)
+    }
+
+    buttons.save.addEventListener('click', () => send((file) => {
+      download(file)
+      notice.textContent = `Файлът е ${file.name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“). Оттам можеш да го прикачиш във Viber или имейл, или да го прехвърлиш с кабел.`
+      return true
+    }))
+    buttons.share.addEventListener('click', () => send(async (file) => {
+      const from = screen
+      try {
+        if (!navigator.canShare?.({ files: [file] })) throw new TypeError('canShare')
+        await navigator.share({ files: [file] })
+        return true
+      } catch (problem) {
+        // AbortError = прозорецът за избор е затворен, без да се изпрати
+        if (problem.name === 'AbortError' || from !== screen) return false
+        console.error(problem)
+        error.textContent = 'Този браузър не може да подаде файла направо. Натисни „Запази в телефона“ и го прикачи от Viber или имейла.'
+        scrollTo(0, 0)
+        return false
+      }
+    }))
   })
 }
 
@@ -1185,7 +1326,7 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
   const reminderRow = main.querySelector('.reminder')
   reminderRow.hidden = reminder === null
   reminderRow.querySelector('p').textContent = reminder
-    ? `Последното копие е от ${shortDay(asDate(reminder))}`
+    ? `Последното копие е от ${shortDay(reminder)}`
     : 'Още няма копие.'
   reminderRow.querySelector('button').addEventListener('click', () => showBackup(session))
 

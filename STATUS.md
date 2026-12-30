@@ -21,7 +21,7 @@ Last updated: 2026-12-30.
 1. Step 5 (full copy and restore) committed with the owner's „да“ on 2026-12-30, waiting for upload. Damaged entries: delete button under the message (owner chose it over automatic deletion), with steps what to do when there are many; committed with the owner's „да“ on 2026-12-30; „Версия 4“. Built and checked on the computer (375 and 320 px, invented data): copy, restore into a full and an empty diary, broken file, damaged entry, cancel, interrupted write, lock in the middle. All decisions in `SPEC.md`, „Пълно копие и възстановяване“. Do not re-ask. NOT checked: a real download and the real file window on the phone. Phone check waiting (no deleting): „Назад“ without the arrow; months open on tap; make a copy and find the file on the phone and on the computer; restore the same file -> „Всичко от копието вече е в дневника“; „Версия 4“.
 2. Step 3г: done (see below).
 3. Step 3д (search, Sonnet).
-4. Step 4: sending a period as a text file (Opus).
+4. Step 4: done (see below).
 5. Step 6: less space above the first question, screen stays awake while writing, mood chart (details not decided yet).
 
 ## Decided 2026-12-30 (after the phone check of „Версия 4“, all OK incl. copy, restore, file on the computer)
@@ -36,10 +36,14 @@ Last updated: 2026-12-30.
 
 ## Search, step 3д (2026-12-30)
 - Phone check of „Версия 7“ by the owner: stuck buttons stay with the keyboard open (OK).
-- Step 3д DONE: excerpt = about 5 words each side (owner). Checked on the computer (375 and 320 px, offline, 5 years of invented entries), „Версия 8“. Claude's own choices are listed in `SPEC.md`, „Търсачка“. Committed with the owner's „да“. Waiting: upload by the owner, phone check (search a word, part of a word, open a day, „Назад“).
+- Step 3д DONE: excerpt = about 5 words each side (owner). Checked on the computer (375 and 320 px, offline, 5 years of invented entries), „Версия 8“. Claude's own choices are listed in `SPEC.md`, „Търсачка“. Committed with the owner's „да“, uploaded. Phone check by the owner 2026-12-30: all OK.
+
+## Sending, step 4 (2026-12-30)
+- DONE, „Версия 9“, decisions in `SPEC.md`, „Изпращане (30.12.2026)“. Do not re-ask. Checked on the computer with invented data (375 and 320 px, offline; copy and restore re-checked, their code was touched). NOT checked: the real share window, Viber/email, a real download on the phone, opening the .docx in real Word (no Word on the computer; valid zip/XML and opens with python-docx).
+- Committed with the owner's approval. Waiting: upload by the owner, phone check (send „Обикновен текст“ and „уеб страница“ to himself; save a Word file and open it on the phone and the computer; a private answer is absent by default). No deleting of real entries.
 
 ## Next conversation
-- Phone check of „Версия 8“, then step 4 (Opus, new conversation; `SPEC.md`: „Изпращане“, „Име на екрана и файл за четене“; approved, do not re-ask), then 6.
+- Phone check of „Версия 9“, then step 6 (Sonnet, new conversation): less space above the first question, screen stays awake while writing, mood chart. Its details are NOT decided: ask one by one.
 
 ## Facts to remember
 - Phone: Samsung. Bulgarian dictation via Google voice typing works only online.
