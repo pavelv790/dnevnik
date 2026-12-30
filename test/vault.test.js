@@ -161,3 +161,13 @@ test('„Изтрий всички записи“ пази заключване
   assert.deepEqual(await vault.loadQuestions(session), { questions, damaged: false })
   assert.ok(await vault.unlock(await vault.readLock(), MARIA.secret))
 })
+
+test('триене само на повредените: здравите остават', async () => {
+  const { session } = await vault.createDiary(MARIA)
+  const good = await vault.saveEntry(session, ENTRY)
+  await putRaw({ id: 'broken', iv: new Uint8Array(12), data: new Uint8Array(40).buffer })
+  const { damaged } = await vault.loadEntries(session)
+  assert.deepEqual(damaged, ['broken'])
+  await vault.deleteEntries(session, damaged)
+  assert.deepEqual(await vault.loadEntries(session), { entries: [good], damaged: [] })
+})

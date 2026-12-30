@@ -165,8 +165,9 @@ export async function saveEntry(session, entry) {
   return saved
 }
 
-export const deleteEntry = ({ diaryId }, id) =>
-  writeIfSame(diaryId, (meta, entries) => entries.delete(id))
+export const deleteEntries = ({ diaryId }, ids) =>
+  writeIfSame(diaryId, (meta, entries) => { for (const id of ids) entries.delete(id) })
+export const deleteEntry = (session, id) => deleteEntries(session, [id])
 
 // Само записите, и повредените: заключването, тайният въпрос и въпросите остават
 export const deleteAllEntries = ({ diaryId }) =>

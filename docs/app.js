@@ -404,6 +404,7 @@ function showDiary(session, notice = '') {
     onAction('back', () => openDay(session, today()))
     main.querySelector('.notice').textContent = notice
     main.querySelector('.error').textContent = problemsIn(data)
+    offerCleanup(session, data, (done) => showDiary(session, done))
     if (entries.length || damaged.length) main.querySelector('.empty').remove()
     const days = main.querySelector('.days')
     let month, list
@@ -427,6 +428,36 @@ function showDiary(session, notice = '') {
     const wipe = main.querySelector('[data-action="delete-all"]')
     wipe.hidden = count === 0
     wipe.addEventListener('click', () => deleteAll(session, count))
+  })
+}
+
+// Бутон под съобщението за повредени записи. again показва същия екран наново.
+function offerCleanup(session, { damaged }, again) {
+  if (!damaged.length) return
+  const one = damaged.length === 1
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'plain cleanup'
+  button.textContent = one ? 'Изтрий го' : 'Изтрий повредените'
+  const error = main.querySelector('.error')
+  error.after(button)
+  button.addEventListener('click', async () => {
+    const from = screen
+    const answer = ask('delete-damaged', one
+      ? 'Да изтрия ли повредения запис?' : `Да изтрия ли ${damaged.length} повредени записа?`)
+    main.querySelector('dialog [data-part="many"]').hidden = one
+    if (await answer !== 'yes' || from !== screen) return
+    button.disabled = true
+    try {
+      await vault.deleteEntries(session, damaged)
+    } catch (problem) {
+      if (problem instanceof vault.DiaryChangedError) return start()
+      console.error(problem)
+      error.textContent = 'Изтриването не стана. Опитай пак.'
+      button.disabled = false
+      return
+    }
+    if (from === screen) again(one ? 'Повреденият запис е изтрит.' : 'Повредените записи са изтрити.')
   })
 }
 
@@ -494,13 +525,15 @@ const NOT_IN_COPY = ({ damaged, questionsDamaged }) => [
   questionsDamaged && 'Твоите въпроси не могат да се прочетат и не са в копието.',
 ].filter(Boolean).join(' ')
 
-function showBackup(session) {
+function showBackup(session, notice = '') {
   return withEntries(session, (data) => {
     show('backup', { session })
     settingsBack ??= () => openDay(session, today())
     onAction('back', () => showSettings(session))
     const error = main.querySelector('.error')
     error.textContent = problemsIn(data)
+    main.querySelector('.notice').textContent = notice
+    offerCleanup(session, data, (done) => showBackup(session, done))
     const showLast = (date) => text('last', date
       ? `Последното копие е от ${shortDay(asDate(date))}`
       : 'Още няма копие.')
@@ -822,6 +855,7 @@ function openDay(session, date, notice = '') {
     const offerYesterday = !found && date === today()
       && !entries.some((other) => other.date === dayBefore(date))
     showEntry(session, entry, { stored: Boolean(found), offerYesterday, questions, notice, warning: problemsIn(data),
+      damaged: data.damaged,
       reminder: date === today() ? copyReminder(data.lastCopy, entries.length + data.damaged.length > 0) : null })
   })
 }
@@ -1060,7 +1094,7 @@ function listRows(section, answer, keep) {
   })
 }
 
-function showEntry(session, entry, { stored, offerYesterday, questions, notice, warning, reminder }) {
+function showEntry(session, entry, { stored, offerYesterday, questions, notice, warning, reminder, damaged }) {
   show('entry', { session })
   settingsBack = () => openDay(session, entry.date)
   const days = main.querySelector('[data-action="days"]')
@@ -1070,6 +1104,7 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
   const remove = main.querySelector('[data-action="delete"]')
   main.querySelector('.notice').textContent = notice
   error.textContent = warning
+  offerCleanup(session, { damaged }, (done) => openDay(session, entry.date, done))
   remove.hidden = !stored
 
   // Тих ред: null = не е време, '' = още няма копие

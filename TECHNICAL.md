@@ -12,7 +12,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - IndexedDB `dnevnik-db`, version 1. `meta['lock']` = `{diaryId, kind: 'pin'|'password', secret, question, answer}`; `entries` rows = `{id, iv, data}` (random id; the date is inside the ciphertext).
 - A random AES-256-GCM key encrypts entries (AAD `diaryId:id`). That key is stored only wrapped: `secret` by the password/PIN, `answer` by the normalized secret answer (or `null`). Wrapping: PBKDF2-SHA256, `ITERATIONS` (stored per wrap, so it can be raised later) + AES-GCM. The question is plaintext (shown before unlocking). Changing the lock re-wraps the key; entries are untouched.
 - All writes are single transactions. `createDiary` refuses if any lock or entry exists. Entry/lock writes check `diaryId`, so an old window cannot write into a wiped/new diary (`DiaryChangedError`).
-- `saveEntry(session, entry)` (no `id` = new), `loadEntries(session)` returns `{entries, damaged}` (show `damaged`, never ignore it), `deleteEntry(session, id)`.
+- `saveEntry(session, entry)` (no `id` = new), `loadEntries(session)` returns `{entries, damaged}` (show `damaged`, never ignore it; `offerCleanup` puts a delete button under the message on „Всички дни“, a day and „Пълно копие“; never delete them automatically: a bug could make healthy entries look damaged), `deleteEntry(session, id)`.
 
 ## Evening entry (`docs/draft.js`, `docs/app.js`)
 - Entry: `{id, date: 'YYYY-MM-DD' (local), answers: [{question: <question id>, title, type: 'text'|'number'|'list', text | value: 1..10|null | items: [{text, value: 1..10|null}], private}]}`. The full copy uses this shape (a change needs a new `FORMAT` in `backup.js`); step 4 will too. The title is stored in the entry, so later question changes never touch old entries.
