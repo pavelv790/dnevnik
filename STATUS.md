@@ -87,3 +87,5 @@ Last updated: 2026-12-30.
 - Phone: Samsung. Bulgarian dictation via Google voice typing works only online.
 - Never ask for real entries, passwords or PINs in chat. Test with invented data only.
 - Do not change anything in the `Ментор` folder.
+- Phone check of „Версия 20“ (2026-12-30): 1) „Версия 20“ CONFIRMED by the owner. The plain red is too bright/electric for them; asked for a darker red (options shown, no code yet). Points 2-4 (frame, dark theme, „Напиши само число“, guide, remaining buttons) NOT yet confirmed.
+- „Версия 21“ (owner chose variant „Б“, ruby red #990f1c / #e0606a): built, `npm run check` OK, colours checked in the browser (375 px, light and dark). Committed with the owner's „да“. Waiting: upload by the owner, then the phone check of „Версия 21“ incl. points 2-4 above.
