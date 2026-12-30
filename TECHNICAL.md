@@ -120,3 +120,5 @@ PIN is digits only. Scores (big and per thing) are 1..10 (owner); `amount` has n
 
 ## In-app guide
 „Ръководство“ is its own screen (template `guide` in `index.html`), opened from „Настройки“.
+
+Version 18 (owner): the text is grouped into native `<details class="topic">` sections (all closed on every opening, styled like the day rows). Put new guide text inside the matching section. The download paragraph has its own section and quotes the copy screen message in full (owner's wording): keep it in step with `app.js`.
