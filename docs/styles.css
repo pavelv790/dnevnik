@@ -15,7 +15,7 @@
   --muted: #5f6b75;
   --accent: #2f4858;
   --on-accent: #ffffff;
-  --danger: #a3271f;
+  --danger: #d60000;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -34,7 +34,7 @@
     --muted: #9aa5ae;
     --accent: #a9c7d8;
     --on-accent: #151b20;
-    --danger: #ff9c92;
+    --danger: #ff5252;
   }
 }
 * { box-sizing: border-box; }
@@ -95,7 +95,7 @@ button {
 }
 button:disabled { opacity: .6; }
 /* всичко, което трие или маха: червена рамка; останалите бутони са плътни */
-button.danger { background: var(--field); color: var(--danger); border: 2px solid var(--danger); }
+button.danger { background: var(--field); color: var(--danger); border: 1px solid var(--danger); }
 button.back { width: auto; min-height: 44px; margin: 0 0 12px; padding: 8px 18px; }
 .top { display: flex; flex-wrap: wrap; gap: 0 8px; }
 dialog {
