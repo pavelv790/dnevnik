@@ -86,6 +86,9 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - Web Share: Chromium shares only whitelisted extensions (`.txt`, `.html` yes, `.docx` no), hence `direct`. `navigator.share` needs the user's tap, so the file is built before it from data already read. The share window may hide the page and lock the diary; harmless. If sharing fails: message to use „Запази в телефона“.
 - `.docx` is written by hand (stored zip + 5 XML parts); control characters are stripped because Word rejects the whole file. `.txt` starts with a BOM. No limits.
 
+## Downloads can be dropped silently (owner's phone, 2026-12-30)
+- Chrome „Automatic downloads“ blocked for the site: only the first download went through, `download()` cannot detect it. Hence `NOT_THERE` after every „Файлът е …“ (and in `restore-safety`) plus a guide paragraph. Keep the wording general, not tied to one phone's download popup.
+
 ## Screens (`docs/app.js`)
 - Sticky header (owner, 2026-12-30): `show()` moves the template's „Назад“ / „Всички дни“ button (`[data-action="back"|"days"]`) out of `main` into `header #nav` and hides the `h1` (`setNav`). `onAction` looks in `main`, then `nav`. Code that needs that button must query `nav`. Destructive buttons and the restore „Продължи“ stay in the page on purpose. `@media (max-width: 359px)` shrinks header buttons to keep one row.
 - On-screen keyboard (owner's phone check of „Версия 6“): by default Android shrinks only the visual viewport, so the sticky header scrolled off screen. The viewport meta has `interactive-widget=resizes-content`. Desktop browsers ignore it, so only the phone can confirm it. Samsung Internet support not verified; fallback if it fails: offset the header with `visualViewport`.

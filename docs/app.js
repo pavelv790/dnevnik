@@ -642,7 +642,7 @@ function showChart(session) {
         if (mine !== screen) return
         download(file)
         render()
-        notice.textContent = `Файлът е ${file.name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“).`
+        notice.textContent = `Файлът е ${file.name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“). ${NOT_THERE}`
       } catch (problem) {
         console.error(problem)
         if (mine !== screen) return
@@ -782,6 +782,8 @@ function showSettings(session, notice = '') {
   onAction('guide', () => showGuide(session))
 }
 
+// Браузърът може да спре свалянето, без дневникът да разбере
+const NOT_THERE = 'Няма го там? Виж „Ръководство“.'
 const countOf = (number, one, many) => `${number} ${number === 1 ? one : many}`
 
 // Подава файла на телефона. Дали е запазен, браузърът не казва.
@@ -826,7 +828,7 @@ function showBackup(session, notice = '') {
         if (from !== screen) return
         download(backupFile(name, latest))
         main.querySelector('.notice').textContent =
-          `В копието има ${countOf(latest.entries.length, 'запис', 'записа')}. Файлът е ${name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“) и го прехвърли на компютъра.`
+          `В копието има ${countOf(latest.entries.length, 'запис', 'записа')}. Файлът е ${name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“) и го прехвърли на компютъра. ${NOT_THERE}`
         error.textContent = NOT_IN_COPY(latest)
         scrollTo(0, 0)
         await vault.saveCopyDate(session, today())
@@ -1240,7 +1242,7 @@ function showSend(session) {
 
     buttons.save.addEventListener('click', () => send((file) => {
       download(file)
-      notice.textContent = `Файлът е ${file.name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“). Оттам можеш да го прикачиш във Viber или имейл, или да го прехвърлиш с кабел.`
+      notice.textContent = `Файлът е ${file.name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“). Оттам можеш да го прикачиш във Viber или имейл, или да го прехвърлиш с кабел. ${NOT_THERE}`
       return true
     }))
     buttons.share.addEventListener('click', () => send(async (file) => {

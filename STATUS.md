@@ -66,6 +66,14 @@ Last updated: 2026-12-30.
 ## File names (owner, 2026-12-30), „Версия 16“
 - DONE: downloaded files have new names, no dashes, no time, dates YYYY.MM.DD (`SPEC.md`, „Имена на свалените файлове“). `npm run check` OK, names checked in the browser. NOT checked: a real download on the phone, the share window with a Cyrillic name. Committed with the owner's „да“. Waiting: upload by the owner, phone check (make a copy and save one picture, look at the names in „Изтегляния“).
 
+## Phone check of „Версия 16“ (2026-12-30), COMPLETE
+- Confirmed later: 4) names of the saved .docx and .html; 5) name of the copy before restore (restore NOT finished). A test question „Проба“ was added and removed for point 5, so the newest ordinary copy made then still contains it.
+- Confirmed by the owner (browser on the phone: Brave): 1) „Версия 16“ shown; 2) new copy name; 3) picture and all-charts file names (the all-charts file did not download on the first tries, later did); 4, part) „Изпрати“ of the web page works with the right name.
+- SOLVED on the phone (owner confirmed), no code changed: further downloads were silently dropped (screen still said „Файлът е …“) because Chrome had the site under „Блокирани“ in „Автоматични изтегляния“; after „Разрешаване“ Word and web page both save. The diary runs in Chrome (installed from it), although Brave is his main browser. To raise after point 5: should the guide / screen tell how to fix this (the app cannot detect a blocked download; it affects copies too).
+- Owner chose (2026-12-30): guide paragraph + short line on screen, general wording (`SPEC.md`, „Спряно сваляне“), „Версия 17“. Committed with the owner's „да“. Waiting: upload by the owner, phone check of „Версия 17“ (the line under „Файлът е …“, the guide paragraph).
+- Still open (separate topic, owner's choice): the buttons without background.
+- Owner's style wish: menu steps written with arrows (Chrome → ⋮ → Настройки), not commas.
+
 ## Next
 - The approved plan (incl. step 7) is finished. Later ideas (not planned, `SPEC.md` section 3): short weekly review, link with `Ментор`.
 
