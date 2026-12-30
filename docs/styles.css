@@ -15,7 +15,7 @@
   --muted: #5f6b75;
   --accent: #2f4858;
   --on-accent: #ffffff;
-  --danger: #990f1c;
+  --danger: #862626;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -34,7 +34,7 @@
     --muted: #9aa5ae;
     --accent: #a9c7d8;
     --on-accent: #151b20;
-    --danger: #e0606a;
+    --danger: #d47a7a;
   }
 }
 * { box-sizing: border-box; }
