@@ -31,8 +31,11 @@ Last updated: 2026-12-30.
 ## Sticky „Назад“ / „Всички дни“ (owner, 2026-12-30)
 - Phone check of „Версия 5“ by the owner: all OK. He then asked for stuck buttons: DONE in the top header (`SPEC.md`, „Залепени бутони“), checked on the computer (375 and 320 px, invented data), „Версия 6“. Committed with the owner's „да“ on 2026-12-30. Waiting: upload by the owner, phone check of „Версия 6“ (stuck buttons while scrolling, also with the keyboard open).
 
+- Phone check of „Версия 6“ (2026-12-30): all OK except the stuck buttons scroll away when the keyboard is open. Fixed with `interactive-widget=resizes-content`, „Версия 7“; committed with the owner's „да“; waiting: upload by the owner (VS Code), phone check (tap a field, scroll).
+- `.git/ORIG_HEAD` was zero-filled and broke VS Code sync; renamed to `ORIG_HEAD.broken` (2026-12-30).
+
 ## Next conversation
-- Ask for the phone check of „Версия 6“ (also of „Версия 5“ already confirmed OK, do not ask again), then step 3д (search, Sonnet; `SPEC.md`, „Търсачка“; only open detail: how much text around a match, show an example and ask). Then step 4 (Opus, new conversation), then 6.
+- Ask only for the phone check of „Версия 7“ (stuck buttons with the keyboard open; everything else of „Версия 6“ was OK). Then step 3д (search, Sonnet; `SPEC.md`, „Търсачка“; only open detail: how much text around a match, show an example and ask). Then step 4 (Opus, new conversation), then 6.
 
 ## Facts to remember
 - Phone: Samsung. Bulgarian dictation via Google voice typing works only online.
