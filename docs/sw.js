@@ -1,6 +1,6 @@
 // Пази файловете на приложението в телефона, за да се отваря без интернет.
 // VERSION се записва от `npm run stamp`, не се пише на ръка.
-const VERSION = '254f4e5ca32b'
+const VERSION = '466f44e0fd1f'
 const PREFIX = 'dnevnik-'
 const CACHE = PREFIX + VERSION
 const FILES = [
@@ -16,9 +16,9 @@ const FILES = [
   'send.js',
   'vault.js',
   'manifest.webmanifest',
-  'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/icon-maskable-512.png',
+  'icons/diary-192.png',
+  'icons/diary-512.png',
+  'icons/diary-maskable-512.png',
 ]
 
 self.addEventListener('install', (event) => {
