@@ -5,8 +5,15 @@ export function today(now = new Date()) {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
 }
 
+export function dayBefore(date) {
+  const day = new Date(`${date}T12:00`)
+  day.setDate(day.getDate() - 1)
+  return today(day)
+}
+
 // Въпросите, докато не са сменени. type: 'text' = текст, 'number' = число от 1 до 10,
-// 'list' = списък с оценки: неща, всяко с оценка от 1 до 10 или без
+// 'list' = списък с оценки: неща, всяко с оценка от 1 до 10 или без.
+// private: true = винаги „Само за мен“: всеки нов отговор започва с включено ключе
 export const DEFAULT_QUESTIONS = [
   { id: 'gave', title: 'Какво ми даде сили днес?', type: 'text' },
   { id: 'took', title: 'Какво ми ги отне?', type: 'text' },
@@ -16,7 +23,7 @@ export const DEFAULT_QUESTIONS = [
 export const cleanTitle = (title) => title.trim().replace(/\s+/g, ' ')
 
 // Записът носи и текста на въпроса: по-късна смяна на въпросите не го засяга
-const newAnswer = ({ id, title, type }, isPrivate = false) => ({
+const newAnswer = ({ id, title, type, private: always }, isPrivate = Boolean(always)) => ({
   question: id,
   title,
   type,
@@ -39,9 +46,19 @@ const isAnswered = (answer) => {
   return answer.text !== ''
 }
 
-// Празен нов запис не се записва: ден без запис просто го няма
-export const isEmpty = ({ answers }) =>
-  !answers.some((answer) => isAnswered(answer) || answer.private)
+// Празен нов запис не се записва: ден без запис просто го няма.
+// Ключе „Само за мен“, което идва от въпроса, не е нещо написано; сменено на ръка е.
+export const isEmpty = ({ answers }, questions = []) => {
+  const always = new Set(questions.filter((question) => question.private).map(({ id }) => id))
+  return !answers.some((answer) => isAnswered(answer) || answer.private !== always.has(answer.question))
+}
+
+// Въпросът е станал „винаги само за мен“: и вече записаният за деня отговор. Връща дали има промяна.
+export function makePrivate({ answers }, id) {
+  const open = answers.filter((answer) => answer.question === id && !answer.private)
+  for (const answer of open) answer.private = true
+  return open.length > 0
+}
 
 // Записите отпреди сменяемите въпроси: { id, date, gave, took, mood }
 export function upgradeEntry(entry) {
@@ -61,7 +78,7 @@ export function applyQuestions(entry, questions) {
     const current = same.find((answer) => answer.title === question.title)
     answers.push(
       ...same.filter((answer) => answer !== current && isAnswered(answer)),
-      current ?? newAnswer(question, same.some((answer) => answer.private)))
+      current ?? newAnswer(question, Boolean(question.private) || same.some((answer) => answer.private)))
   }
   const removed = entry.answers.filter((answer) =>
     isAnswered(answer) && !questions.some((question) => question.id === answer.question))

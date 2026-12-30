@@ -77,6 +77,7 @@ button.danger { background: var(--danger); color: var(--bg); }
 button.link { background: none; color: var(--accent); text-decoration: underline; }
 button.plain { background: var(--field); color: var(--text); border: 1px solid var(--muted); }
 button.back { width: auto; min-height: 44px; margin: 0 0 12px; padding: 8px 18px; }
+.top { display: flex; flex-wrap: wrap; gap: 0 8px; }
 dialog {
   max-width: 420px;
   border: 0;
@@ -100,6 +101,7 @@ header {
 }
 h1 { flex: 1 0 auto; }
 #today { flex-basis: 100%; }
+#not-saved { flex-basis: 100%; margin: 4px 0; }
 header button { width: auto; min-height: 44px; margin: 0; padding: 8px 10px; font-size: 16px; }
 /* opacity, а не visibility: клавиатурата и курсорът остават */
 .veiled main { opacity: 0; }
@@ -115,7 +117,9 @@ section > p:first-child { margin: 0 0 8px; }
 .rows .score { margin: 8px 0 4px; }
 .rows textarea { min-height: 50px; resize: none; }
 .rows button.remove { width: auto; min-height: 44px; margin: 8px 0 0 auto; padding: 6px 16px; font-size: 16px; }
-.days { margin: 24px 0; padding: 0; list-style: none; }
+.days { margin: 24px 0; }
+.days h2 { margin: 28px 0 0; }
+.days ul { margin: 0; padding: 0; list-style: none; }
 .days button { background: var(--field); color: var(--text); border: 1px solid var(--muted); text-align: left; font-weight: 400; }
 .questions { margin: 0; padding: 0; list-style: none; }
 .questions li { padding: 16px 0; border-bottom: 1px solid var(--muted); }

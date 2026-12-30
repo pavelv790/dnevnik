@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  applyQuestions, createSaver, DEFAULT_QUESTIONS, isEmpty, isFilled, newEntry as entryWith, today,
-  upgradeEntry,
+  applyQuestions, createSaver, dayBefore, DEFAULT_QUESTIONS, isEmpty, isFilled, makePrivate,
+  newEntry as entryWith, today, upgradeEntry,
 } from '../docs/draft.js'
 
 // Измислени записи; „паметта“ тук е обикновен списък
@@ -26,6 +26,13 @@ const brief = (entry) => entry.answers.map(({ title, text, value }) => [title, t
 
 test('датата е по часовника на телефона, не по Гринуич', () => {
   assert.equal(today(new Date(2026, 0, 5, 0, 30)), '2026-01-05')
+})
+
+test('предният ден минава през месец, година, 29 февруари и смяна на часа', () => {
+  assert.equal(dayBefore('2027-01-01'), '2026-12-31')
+  assert.equal(dayBefore('2028-03-01'), '2028-02-29')
+  assert.equal(dayBefore('2026-03-30'), '2026-03-29')
+  assert.equal(dayBefore('2026-10-26'), '2026-10-25')
 })
 
 test('само напълно празният запис е празен', () => {
@@ -157,4 +164,26 @@ test('триене на всичко: чакащото не се записва 
   restore()
   await saver.flush()
   assert.deepEqual(store.writes.map((entry) => entry.id), [first.id, second.id])
+})
+
+test('„винаги само за мен“: всеки нов ден започва с включено ключе, а празният не се записва', () => {
+  const questions = DEFAULT_QUESTIONS.map((question) => ({ ...question, private: question.id === 'took' }))
+  const entry = entryWith('2026-02-03', questions)
+  assert.deepEqual(entry.answers.map((answer) => answer.private), [false, true, false])
+  assert.equal(isEmpty(entry, questions), true)
+  // Изключено на ръка само за този ден: това вече е промяна и остава
+  entry.answers[1].private = false
+  assert.equal(isEmpty(entry, questions), false)
+  assert.equal(applyQuestions(entry, questions).answers[1].private, false)
+  assert.equal(entryWith('2026-02-04', questions).answers[1].private, true)
+})
+
+test('„винаги само за мен“ важи и за вече записания днес отговор, и за сменен въпрос', () => {
+  const entry = newEntry('2026-02-03')
+  entry.answers[1].text = 'Измислено'
+  assert.equal(makePrivate(entry, 'took'), true)
+  assert.deepEqual(entry.answers.map((answer) => answer.private), [false, true, false])
+  assert.equal(makePrivate(entry, 'took'), false)
+  const renamed = [{ id: 'gave', title: 'Нов текст?', type: 'text', private: true }]
+  assert.equal(applyQuestions(newEntry('2026-02-03'), renamed).answers[0].private, true)
 })

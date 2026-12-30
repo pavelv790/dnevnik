@@ -1,7 +1,8 @@
 import {
-  applyQuestions, cleanTitle, createSaver, DEFAULT_QUESTIONS, isEmpty, isFilled, newEntry, today,
-  upgradeEntry,
+  applyQuestions, cleanTitle, createSaver, dayBefore, DEFAULT_QUESTIONS, isEmpty, isFilled, makePrivate,
+  newEntry, today, upgradeEntry,
 } from './draft.js'
+import { RELEASE } from './release.js'
 import * as vault from './vault.js'
 
 const main = document.querySelector('main')
@@ -30,6 +31,27 @@ const copyOf = (name) => document.getElementById(name).content.cloneNode(true)
 function forgetUnsaved() {
   saver.clear()
   questionSaver.clear()
+  showUnsaved()
+}
+
+const NOT_SAVED = 'Не успях да запазя последното написано. Не затваряй дневника; ще опитам пак.'
+
+// Предупреждението е в горната лента, която се вижда винаги, и стои, докато записването успее
+function showUnsaved() {
+  const waiting = saver.unsaved().length || questionSaver.unsaved().length
+  document.getElementById('not-saved').textContent = waiting ? NOT_SAVED : ''
+}
+
+async function saveWaiting() {
+  await saver.flush().catch(console.error)
+  await questionSaver.flush().catch(console.error)
+  showUnsaved()
+}
+
+// Моли браузъра да не чисти записите, когато мястото в телефона свършва.
+// При всяко отключване: веднъж отказано, може да бъде прието по-късно.
+function keepStorage() {
+  navigator.storage?.persist?.().catch(console.error)
 }
 
 function showToday() {
@@ -48,6 +70,7 @@ function show(name, { lockOnLeave = true, session = null } = {}) {
   if (!session) settingsBack = null
   lockNow.hidden = settings.hidden = !session
   locksOnLeave = lockOnLeave
+  showToday()
   scrollTo(0, 0)
 }
 
@@ -163,6 +186,7 @@ function showLocked(notice = '') {
       secret.focus()
       throw new InputError(NAMES[lock.kind].wrong)
     }
+    keepStorage()
     return () => openDay(session, today())
   })
   secret.focus()
@@ -275,8 +299,7 @@ function showLockForm(mode, raw, session) {
       ? await vault.createDiary(choice)
       : await vault.changeLock(lock, key, choice)
     lock = result.lock
-    // Моли браузъра да не чисти записите, когато мястото в телефона свършва
-    navigator.storage?.persist?.().catch(console.error)
+    keepStorage()
     const notice = mode === 'create' ? '' : 'Заключването е сменено.'
     if (!form.isConnected) showLocked(notice)
     return () => (mode === 'change'
@@ -290,23 +313,26 @@ const dayName = (date) => new Intl.DateTimeFormat('bg-BG', {
   weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
 }).format(asDate(date))
 
+// „Декември 2026“
+function monthName(date) {
+  const month = new Intl.DateTimeFormat('bg-BG', { month: 'long' }).format(asDate(date))
+  return `${month[0].toLocaleUpperCase('bg')}${month.slice(1)} ${date.slice(0, -6)}`
+}
+
 const DAMAGED = (count) => (count === 1
   ? '1 запис е повреден и не може да се отвори. Не е изтрит.'
   : `${count} записа са повредени и не могат да се отворят. Не са изтрити.`)
 const QUESTIONS_DAMAGED =
   'Твоите въпроси не могат да се прочетат и виждаш първоначалните три. Записите не са засегнати.'
-const NOT_SAVED = 'Не успях да запазя последното написано. Не затваряй дневника; ще опитам пак.'
 
 const problemsIn = ({ damaged, questionsDamaged }) => [
   damaged.length && DAMAGED(damaged.length),
   questionsDamaged && QUESTIONS_DAMAGED,
-  (saver.unsaved().length || questionSaver.unsaved().length) && NOT_SAVED,
 ].filter(Boolean).join(' ')
 
 // Всички записи и въпросите, заедно с още незаписаното, ако паметта е отказала
 async function readEntries(session) {
-  await saver.flush().catch(console.error)
-  await questionSaver.flush().catch(console.error)
+  await saveWaiting()
   const { entries, damaged } = await vault.loadEntries(session)
   const stored = await vault.loadQuestions(session)
   const [unsaved] = questionSaver.unsaved()
@@ -349,8 +375,16 @@ function showDiary(session, notice = '') {
     main.querySelector('.notice').textContent = notice
     main.querySelector('.error').textContent = problemsIn(data)
     if (entries.length || damaged.length) main.querySelector('.empty').remove()
-    const list = main.querySelector('.days')
+    const days = main.querySelector('.days')
+    let month, list
     for (const entry of entries.sort((a, b) => b.date.localeCompare(a.date))) {
+      if (monthName(entry.date) !== month) {
+        month = monthName(entry.date)
+        const heading = document.createElement('h2')
+        heading.textContent = month
+        list = document.createElement('ul')
+        days.append(heading, list)
+      }
       const button = document.createElement('button')
       button.type = 'button'
       const number = entry.answers.find((answer) => answer.type === 'number' && answer.value !== null)
@@ -398,6 +432,7 @@ async function deleteAll(session, count) {
 function showSettings(session, notice = '') {
   show('settings', { session })
   main.querySelector('.notice').textContent = notice
+  text('release', `Версия ${RELEASE}`)
   onAction('back', () => settingsBack())
   onAction('questions', () => showQuestions(session))
   onAction('change', () => showLockForm('change', undefined, session))
@@ -416,7 +451,10 @@ function openDay(session, date, notice = '') {
     let entry = found ?? newEntry(date, questions)
     // Смяната на въпросите важи веднага, но само за днес; старите дни пазят своите
     if (found && date === today()) entry = applyQuestions(found, questions)
-    showEntry(session, entry, { stored: Boolean(found), notice, warning: problemsIn(data) })
+    // Вчера и днес са празни: може би пишеш след полунощ за вчера
+    const offerYesterday = !found && date === today()
+      && !entries.some((other) => other.date === dayBefore(date))
+    showEntry(session, entry, { stored: Boolean(found), offerYesterday, questions, notice, warning: problemsIn(data) })
   })
 }
 
@@ -431,6 +469,7 @@ function autosave(put, warning) {
     try {
       await put()
       if (change !== changes) return
+      showUnsaved()
       saved.textContent = 'Запазено.'
       error.textContent = warning
     } catch (problem) {
@@ -440,7 +479,7 @@ function autosave(put, warning) {
       }
       console.error(problem)
       saved.textContent = ''
-      error.textContent = NOT_SAVED
+      showUnsaved()
     }
   }
 }
@@ -449,7 +488,7 @@ const TYPES = { text: 'текст', number: 'число от 1 до 10', list: '
 
 function showQuestions(session) {
   return withEntries(session, (data) => {
-    const { questions } = data
+    const { entries, questions } = data
     show('questions', { session })
     const warning = problemsIn(data)
     main.querySelector('.error').textContent = warning
@@ -477,6 +516,18 @@ function showQuestions(session) {
       field.addEventListener('blur', () => {
         blank.hidden = true
         field.value = question.title
+      })
+
+      const always = item.querySelector('input[type="checkbox"]')
+      always.checked = Boolean(question.private)
+      always.addEventListener('change', () => {
+        question.private = always.checked
+        keep()
+        // Важи веднага и за днешния запис, дори да е вече попълнен. Изключването не маха нищо от него.
+        const entry = entries.find(({ date }) => date === today())
+        if (always.checked && entry && makePrivate(entry, question.id)) {
+          autosave(() => saver.put(session, entry), warning)()
+        }
       })
 
       const move = (name, step) => {
@@ -641,7 +692,7 @@ function listRows(section, answer, keep) {
   })
 }
 
-function showEntry(session, entry, { stored, notice, warning }) {
+function showEntry(session, entry, { stored, offerYesterday, questions, notice, warning }) {
   show('entry', { session })
   settingsBack = () => openDay(session, entry.date)
   const days = main.querySelector('[data-action="days"]')
@@ -653,7 +704,12 @@ function showEntry(session, entry, { stored, notice, warning }) {
   error.textContent = warning
   remove.hidden = !stored
 
+  const yesterday = main.querySelector('[data-action="yesterday"]')
+  const from = entry.date
+  yesterday.addEventListener('click', () => openDay(session, dayBefore(from)))
+
   const showDate = () => {
+    yesterday.hidden = !offerYesterday || stored || entry.date !== from
     const isToday = entry.date === today()
     days.textContent = isToday ? 'Всички дни' : '‹ Назад'
     fields.date.value = entry.date
@@ -664,9 +720,10 @@ function showEntry(session, entry, { stored, notice, warning }) {
 
   const save = autosave(() => saver.put(session, entry), warning)
   function keep() {
-    if (!stored && isEmpty(entry)) return
+    if (!stored && isEmpty(entry, questions)) return
     stored = true
     remove.hidden = false
+    yesterday.hidden = true
     save()
   }
 
@@ -690,7 +747,7 @@ function showEntry(session, entry, { stored, notice, warning }) {
           ? `За тази дата вече има запис и отворих него. Другият остава за ${dayName(entry.date)}`
           : '')
       }
-      if (!stored && isEmpty(entry)) {
+      if (!stored && isEmpty(entry, questions)) {
         entry.date = date
         return showDate()
       }
@@ -734,8 +791,7 @@ settings.addEventListener('click', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && locksOnLeave) showLocked()
   // Ако нещо още чака да се запише
-  saver.flush().catch(console.error)
-  questionSaver.flush().catch(console.error)
+  saveWaiting()
   // Приложението може да стои отворено през полунощ
   showToday()
 })

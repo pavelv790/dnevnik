@@ -19,6 +19,10 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - Entries from step 3 (`{gave, took, mood}`) are converted in memory by `upgradeEntry` (in `readEntries`) and rewritten only when edited. Keep it: such rows may exist in storage and must stay readable.
 - One entry per date (owner). Not enforced by storage; the UI opens the existing one. A damaged row has an unreadable date, so a new entry for that date is possible; the damaged row stays.
 - `createSaver`: every input is saved at once, one write at a time, latest wins; a failed write stays in memory (also while locked) and is retried. Delete goes through `saver.drop` first. All reads go through `readEntries` (flush + merge unsaved).
+- Failed writes: `showUnsaved()` puts `NOT_SAVED` in the sticky header (`#not-saved`, outside `main`), on every screen incl. the lock screen, until nothing is waiting in either saver (owner, 2026-12-30; it used to be below the answers, off-screen).
+- „Пиша за вчера“ (owner, 2026-12-30): shown on today's entry only while neither today nor yesterday has an entry, at any hour; hidden at the first saved change or when the date is changed.
+- `keepStorage()` (`storage.persist()`) runs on every unlock and on create/change; the browser may refuse.
+- „Всички дни“ is grouped by month: `.days` holds an `h2` + `ul` per month.
 - A never-saved empty entry is not stored. Erasing all text of a saved one keeps it (only „Изтрий записа“ deletes).
 - After unlock: always today's entry (owner, 2026-12-29; reopening the last old day looked like missing questions). A stored past entry shows „Това е стар запис. Той пази своите въпроси.“
 - Changing the date: an existing entry for it is opened; otherwise, if something is written, a dialog asks move / new empty / cancel. No limit on dates (past or future).
@@ -26,8 +30,9 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - Delete all entries (step 3в): button at the bottom of „Всички дни“ (hidden when there are none) -> dialog `delete-all` with the count (incl. damaged); enabled only after „ИЗТРИЙ“ (`isConfirmed`, shared with „Започни отначало“). `vault.deleteAllEntries` clears only the `entries` store. `saver.dropAll` first (waits for a running write) and returns a restore used if the delete fails.
 
 ## Questions (step 3а)
-- List of `{id, title, type}`; the order is the display order. Stored encrypted in `meta['questions']` as `{iv, data}` (AAD `diaryId:questions`); no DB version change. Missing = `DEFAULT_QUESTIONS`; unreadable = defaults plus a visible warning. `wipeDiary` („Започни отначало“) removes them too.
+- List of `{id, title, type, private?}`; the order is the display order. Stored encrypted in `meta['questions']` as `{iv, data}` (AAD `diaryId:questions`); no DB version change. Missing = `DEFAULT_QUESTIONS`; unreadable = defaults plus a visible warning. `wipeDiary` („Започни отначало“) removes them too.
 - `applyQuestions(entry, questions)` runs when TODAY's stored entry is opened (in memory; stored on the next edit): answered stay with their old title, unanswered are replaced, answered ones of removed questions go last. A replaced question inherits `private`. New entries for any date use the current questions; other stored days are never changed.
+- `private: true` = „Винаги „Само за мен““ (owner, 2026-12-30): new answers start with the toggle on; a manual change is for that day only. Turning it on also marks today's stored answer and saves it at once (`makePrivate`), so step 4 sees it; turning it off removes nothing. `isEmpty(entry, questions)` ignores a toggle that comes from the question.
 - Same id + changed title = renamed. The type cannot be changed (remove and add; owner approved).
 - Titles are saved while typing through `questionSaver` (same `createSaver`). While the field is blank the previous title is kept and it is restored on blur. Text typed in „Нов въпрос“ is added automatically on leaving the screen and on locking (`onLeave = addQuestion`; owner, 2026-12-30); „Добави въпроса“ is for adding several in a row.
 - A new type needs: `newAnswer`, `isAnswered`, `TYPES`, a template `answer-<type>` and its branch in `answerSection`, a radio in the template `questions`.
@@ -45,6 +50,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 ## Offline and updates
 - `sw.js` precaches `FILES` and serves cache-first. Cache name `dnevnik-<hash of docs/ except sw.js>`.
 - After ANY change in `docs/`: `npm run stamp`, and add new files to `FILES`. Tests fail otherwise.
+- `release.js` holds the number shown in „Настройки“ („Версия N“). `npm run stamp` writes it: last committed number + 1, once per commit; it does nothing when `docs/` is unchanged. Tell the owner the number to expect before a phone check.
 - No `skipWaiting`: a new version takes over after the app is fully closed and reopened.
 
 ## Shared origin (owner's other apps)
