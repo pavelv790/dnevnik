@@ -25,7 +25,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - `keepStorage()` (`storage.persist()`) runs on every unlock and on create/change; the browser may refuse.
 - „Всички дни“ is grouped by month: `.days` holds an `h2` with a button + a `ul` per month; collapsed until tapped (owner, 2026-12-30). `openMonths` remembers the open ones until locking. „Назад“ has no arrow (owner, 2026-12-30).
 - A never-saved empty entry is not stored. Erasing all text of a saved one keeps it (only „Изтрий записа“ deletes).
-- After unlock: always today's entry (owner, 2026-12-29; reopening the last old day looked like missing questions). A stored past entry shows „Това е стар запис. Той пази своите въпроси.“
+- After unlock: always today's entry (owner, 2026-12-29; reopening the last old day looked like missing questions). The old-record note on past days was removed (owner, version 13).
 - Changing the date: an existing entry for it is opened; otherwise, if something is written, a dialog asks move / new empty / cancel. No limit on dates (past or future).
 
 - Delete all entries (step 3в): button at the bottom of „Всички дни“ (hidden when there are none) -> dialog `delete-all` with the count (incl. damaged); enabled only after „ИЗТРИЙ“ (`isConfirmed`, shared with „Започни отначало“). `vault.deleteAllEntries` clears only the `entries` store. `saver.dropAll` first (waits for a running write) and returns a restore used if the delete fails.
@@ -38,7 +38,8 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 ## Scores (step 7)
 - `score` („Оценка (може и на няколко неща)“) replaced `number` and `list`. `value` = the big score, chosen by the owner, never computed; `items` = optional things. Either one makes it answered. `hasNumber` = there is a number to show (a score with only things has none): use it before reading `value`.
 - `number` and `list` exist ONLY in old stored rows and old copies. `upgradeEntry` / `upgradeQuestion` turn them into `score` in memory (lossless) on every read, in `readEntries` and `readBackup`, so no other code sees them and all days look the same (owner, 2026-12-30). A row is rewritten only when edited. Never remove the upgrade or their `VALUES`.
-- Things: no row until „+ Добави нещо с оценка“. Each question is a box (`.answers section`, `--box`, `--edge`).
+- Things: no row until „+ Добави нещо с оценка“. Each question is a box (`.answers section`), every second one in `--box-alt` / `--edge-alt`. Captions „Обща оценка“ / „Отделни неща (по желание)“ (the latter hidden by CSS while there are no rows).
+- Buttons (owner, version 13): every action button is filled, there is no „plain“ variant; only choices (score numbers, chart chips and periods) and list rows (days, search hits) are light. `#saved` is green (`--saved`).
 - Chart: an answer with only private things sets `private` on its group, so `exportOf` still hides a title it could reveal.
 
 ## Chart (step 6, `docs/chart.js`)

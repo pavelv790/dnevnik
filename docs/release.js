@@ -1,2 +1,2 @@
 // Записва се от `npm run stamp`, не се пише на ръка.
-export const RELEASE = 12
+export const RELEASE = 13

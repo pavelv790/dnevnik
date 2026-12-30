@@ -717,7 +717,7 @@ function offerCleanup(session, { damaged }, again) {
   const one = damaged.length === 1
   const button = document.createElement('button')
   button.type = 'button'
-  button.className = 'plain cleanup'
+  button.className = 'cleanup'
   button.textContent = one ? 'Изтрий го' : 'Изтрий повредените'
   const error = main.querySelector('.error')
   error.after(button)
@@ -1051,7 +1051,6 @@ function showSafety(session) {
       const made = mine.safety?.state === state
       main.querySelector('[data-part="made"]').hidden = !made
       const button = main.querySelector('[data-action="copy"]')
-      button.classList.toggle('plain', made)
       button.textContent = made ? 'Направи го още веднъж' : 'Направи копие на сегашното'
       main.querySelector('.notice').textContent = made ? `Файлът е ${mine.safety.name}.` : ''
     }
@@ -1157,7 +1156,6 @@ function showSend(session) {
       const { direct } = FORMATS[fields.format.value]
       buttons.share.hidden = !direct
       part('word').hidden = direct
-      buttons.save.classList.toggle('plain', direct)
       for (const button of Object.values(buttons)) button.disabled = !days.length
     }
 
@@ -1620,7 +1618,6 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     fields.date.value = entry.date
     main.querySelector('[data-part="weekday"]').textContent =
       new Intl.DateTimeFormat('bg-BG', { weekday: 'long' }).format(asDate(entry.date))
-    main.querySelector('[data-part="old"]').hidden = !stored || entry.date >= today()
     showPanel(false)
     showQuestionTools()
   }
@@ -1639,7 +1636,7 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     const section = answerSection(answer, keep)
     const drop = document.createElement('button')
     drop.type = 'button'
-    drop.className = 'plain drop'
+    drop.className = 'drop'
     drop.dataset.action = 'drop'
     drop.textContent = 'Махни въпроса'
     drop.addEventListener('click', async () => {
@@ -1679,7 +1676,6 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     panel.querySelector('.mine').replaceChildren(...mine.map((question) => {
       const button = document.createElement('button')
       button.type = 'button'
-      button.className = 'plain'
       button.textContent = titleOf(question)
       button.addEventListener('click', () => add(question))
       return button

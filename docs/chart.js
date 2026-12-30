@@ -232,11 +232,11 @@ export function toSvg(chart, about) {
       escaped(`${shortDay(point.date)}: ${point.text}`)}</title></circle>`).join('')}</svg>`
 }
 
-const PAPER = '#f7f4ee'
+const PAPER = '#f5f6f7'
 const INK = '#24303a'
 const MUTED = '#5f6b75'
 const ACCENT = '#2f4858'
-const GRID = '#dcd8cf'
+const GRID = '#d9dde1'
 const FAMILY = 'system-ui, sans-serif'
 
 const span = (points, period, show, between) =>

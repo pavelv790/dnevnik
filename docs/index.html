@@ -95,7 +95,7 @@
     <label class="search">Търсене на дума
       <input type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
     <button type="button" data-action="today">Към днешния ден</button>
-    <button type="button" class="plain" data-action="chart">Графика</button>
+    <button type="button" data-action="chart">Графика</button>
     <p class="empty">Още няма записи.</p>
     <div class="days"></div>
     <p class="nothing" role="status" hidden>Нищо не е намерено.</p>
@@ -118,9 +118,9 @@
         <button type="button" value="all">Всичко</button>
       </div>
       <div class="step">
-        <button type="button" class="plain" data-action="earlier">‹</button>
+        <button type="button" data-action="earlier">‹</button>
         <p class="question" data-text="period" role="status"></p>
-        <button type="button" class="plain" data-action="later">›</button>
+        <button type="button" data-action="later">›</button>
       </div>
       <div class="dates">
         <label>От <input name="from" type="date"></label>
@@ -173,7 +173,7 @@
     <h3>Нов телефон или нещо липсва?</h3>
     <p>Избираш файла с копието и после какво да вземеш от него. Нищо не се променя, преди да потвърдиш.</p>
     <p class="hint">Ако дневникът се заключи, докато избираш файла, отключи го и ще продължи.</p>
-    <button type="button" class="plain" data-action="restore">Възстанови от копие</button>
+    <button type="button" data-action="restore">Възстанови от копие</button>
   </template>
 
   <template id="send">
@@ -203,7 +203,7 @@
         <label class="check"><input type="checkbox" name="private"> Добави и „Само за мен“</label>
         <div data-part="choose" hidden>
           <p class="hint">Влизат само отговорите, на които сложиш отметка.</p>
-          <button type="button" class="plain" data-action="all">Избери всички</button>
+          <button type="button" data-action="all">Избери всички</button>
           <ul class="picks"></ul>
         </div>
       </div>
@@ -259,8 +259,8 @@
       <h3>Различни дни</h3>
       <p>За тези дни има запис и в телефона, и в копието, но не са еднакви. Кой да остане?</p>
       <div data-part="bulk">
-        <button type="button" class="plain" data-action="all-phone">За всички остави тези в телефона</button>
-        <button type="button" class="plain" data-action="all-copy">За всички вземи тези от копието</button>
+        <button type="button" data-action="all-phone">За всички остави тези в телефона</button>
+        <button type="button" data-action="all-copy">За всички вземи тези от копието</button>
       </div>
       <ul class="picks"></ul>
     </section>
@@ -337,7 +337,7 @@
     <p>„Пиша за вчера“ горе в днешния запис отваря вчерашния ден, например когато пишеш след полунощ. Вижда се само докато и вчера, и днес нямат запис.</p>
     <p>Денят и датата на записа са на един ред. Докосни датата или „Смени“, за да избереш друг ден. Ако за новата дата още няма запис, дневникът пита дали да премести написаното там.</p>
     <p>Всеки въпрос е в отделна кутия и може да остане без отговор.</p>
-    <p>Оценката от 1 до 10 се избира с едно докосване; второ докосване на същото число я маха. По желание с „+ Добави нещо с оценка“ пишеш и отделни неща от деня, всяко със своя оценка или без, например „разходка“ 8. Голямата оценка я избираш ти, дневникът не я смята от нещата. „Само за мен“ важи за целия въпрос заедно с нещата. „Махни“ под нещо го маха; ако в него има написано или оценка, първо пита. Празно нещо не се пази.</p>
+    <p>Оценката от 1 до 10 се избира с едно докосване; второ докосване на същото число я маха. По желание с „+ Добави отделно нещо с оценка“ пишеш и отделни неща от деня, всяко със своя оценка или без, например „разходка“ 8. Голямата оценка я избираш ти, дневникът не я смята от нещата. „Само за мен“ важи за целия въпрос заедно с нещата. „Махни“ под нещо го маха; ако в него има написано или оценка, първо пита. Празно нещо не се пази.</p>
     <p>„Произволно число“ е за тегло, часове сън, температура и други: с половинки („7,5“ или „7.5“), с минус и колкото и да е голямо. Мярката пиши във въпроса, например „Тегло в килограми?“. Ако клавиатурата няма минус, натисни „+/−“. Ако излезе „Напиши само число“, написаното не е число и не се пази, докато не го поправиш; ако там вече е имало число, остава то.</p>
     <p>„Оценка“ замени двата стари вида „Число от 1 до 10“ и „Списък с оценки“. Твоите въпроси от тях сами станаха „Оценка“. В старите дни написаното се пази и можеш да го поправяш и допълваш по същия начин, а числата им продължават в същата графика.</p>
     <p>От „Настройки“, „Въпроси“ сменяш текста, подреждаш, махаш и добавяш въпроси. Промяната важи веднага за днешния запис; отговореното в него остава. Старите дни пазят своите въпроси.</p>
@@ -376,18 +376,17 @@
       <p class="notice" role="status"></p>
       <div class="reminder" hidden>
         <p class="hint"></p>
-        <button type="button" class="plain">Копие и възстановяване</button>
+        <button type="button">Копие и възстановяване</button>
       </div>
       <div class="date">
         <span data-part="weekday"></span>
         <input name="date" type="date" required aria-label="Дата на записа">
         <button type="button" class="link" data-action="date">Смени</button>
       </div>
-      <p class="hint" data-part="old" hidden>Това е стар запис. Той пази своите въпроси.</p>
       <div class="answers"></div>
       <div data-part="extra" hidden>
         <p class="hint" data-part="no-questions">В този ден няма въпроси.</p>
-        <button type="button" class="plain" data-action="add">Добави въпрос към този ден</button>
+        <button type="button" data-action="add">Добави въпрос към този ден</button>
         <div data-part="panel" hidden>
           <h3>Въпрос само за този ден</h3>
           <p class="hint">Списъкът във „Въпроси“ не се променя.</p>
@@ -433,9 +432,11 @@
   <template id="answer-score">
     <section>
       <p data-part="title"></p>
+      <p class="caption">Обща оценка</p>
       <div class="scale" role="group"></div>
+      <p class="caption things">Отделни неща (по желание)</p>
       <ol class="rows"></ol>
-      <button type="button" class="plain" data-action="more">+ Добави нещо с оценка</button>
+      <button type="button" data-action="more">+ Добави отделно нещо с оценка</button>
       <label class="check"><input type="checkbox"> Само за мен</label>
       <p class="hint" data-part="mic" hidden>Пиши с пръсти: микрофонът на клавиатурата праща гласа към Google.</p>
     </section>
@@ -446,7 +447,7 @@
       <p data-part="title"></p>
       <div class="amount">
         <input type="text" inputmode="decimal" autocomplete="off">
-        <button type="button" class="plain" data-action="sign" aria-label="Смени плюс и минус">+/−</button>
+        <button type="button" data-action="sign" aria-label="Смени плюс и минус">+/−</button>
       </div>
       <p class="warn" role="alert"></p>
       <label class="check"><input type="checkbox"> Само за мен</label>
@@ -459,7 +460,7 @@
       <textarea rows="1"></textarea>
       <p class="score">Оценка</p>
       <div class="scale" role="group"></div>
-      <button type="button" class="plain remove" data-action="remove">Махни</button>
+      <button type="button" class="remove" data-action="remove">Махни</button>
     </li>
   </template>
 
