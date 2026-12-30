@@ -30,10 +30,30 @@ test('копието пази всичко, и „Само за мен“, и с
   assert.equal(fileName('dnevnik', new Date(2026, 11, 30, 9, 5)), 'dnevnik-2026-12-30-0905.json')
 })
 
+test('произволното число минава през копието; копие от стария вид се чете', () => {
+  const amount = { id: 'kg', title: 'Тегло?', type: 'amount' }
+  const entry = newEntry('2026-12-27', [amount])
+  entry.answers[0].value = '-12345678901234567890.05'
+  const phone = phoneOf([entry], [amount])
+  const backup = roundTrip(phone)
+  assert.deepEqual([backup.entries, backup.questions], [[entry], [amount]])
+  assert.ok(isNothingNew(compare(backup, phone)))
+  const other = structuredClone(entry)
+  other.answers[0].value = '7.5'
+  assert.equal(compare(backup, phoneOf([other], [amount])).different.length, 1)
+  for (const value of ['82 кг', '7,5', '', 7]) {
+    const bad = structuredClone(entry)
+    bad.answers[0].value = value
+    assert.equal(roundTrip(phoneOf([bad])).badEntries, 1, String(value))
+  }
+  const old = makeBackup(phoneOf([entryOf('2026-12-27', 'Иван')])).replace('"format": 2', '"format": 1')
+  assert.equal(readBackup(old).entries.length, 1)
+})
+
 test('чужд, развален или прекъснат файл се отказва', () => {
   const whole = makeBackup({ entries: [entryOf('2026-12-27', 'Иван')], questions: QUESTIONS })
   for (const text of ['', 'здравей', 'null', '[]', '{}', '{"entries":[]}', whole.slice(0, -20),
-    whole.replace('"format": 1', '"format": 2'), whole.replace('"app": "dnevnik"', '"app": "друго"')]) {
+    whole.replace('"format": 2', '"format": 3'), whole.replace('"app": "dnevnik"', '"app": "друго"')]) {
     assert.throws(() => readBackup(text), BackupError, text.slice(0, 20))
   }
   assert.equal(readBackup(`\uFEFF${whole}`).entries.length, 1)

@@ -55,6 +55,12 @@ test('влиза само отбелязаното „Само за мен“ и
   }
 })
 
+test('произволното число излиза със запетая', () => {
+  const entry = newEntry('2026-12-21', [{ id: 'kg', title: 'Тегло?', type: 'amount' }])
+  entry.answers[0].value = '-7.5'
+  assert.deepEqual(selectDays([entry])[0].answers, [{ title: 'Тегло?', isList: false, lines: ['-7,5'] }])
+})
+
 test('празните въпроси не влизат; ден без отговори също', () => {
   const days = selectDays([entryOf('2026-12-20', {}), entryOf('2026-12-21', { mood: 5 })])
   assert.deepEqual(days, [{

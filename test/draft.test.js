@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  addQuestionTo, applyQuestions, createSaver, dayBefore, DEFAULT_QUESTIONS, isEmpty, isFilled, makePrivate, missingFrom,
-  newEntry as entryWith, today, upgradeEntry,
+  addQuestionTo, applyQuestions, createSaver, dayBefore, DEFAULT_QUESTIONS, isEmpty, isFilled, isUnfinished, makePrivate, missingFrom,
+  newEntry as entryWith, parseAmount, today, upgradeEntry,
 } from '../docs/draft.js'
 
 // Измислени записи; „паметта“ тук е обикновен списък
@@ -33,6 +33,19 @@ test('предният ден минава през месец, година, 29
   assert.equal(dayBefore('2028-03-01'), '2028-02-29')
   assert.equal(dayBefore('2026-03-30'), '2026-03-29')
   assert.equal(dayBefore('2026-10-26'), '2026-10-25')
+})
+
+test('произволно число: какво е число и какво не е', () => {
+  const good = { '7,5': '7.5', '7.5': '7.5', ' -3 ': '-3', '−3': '-3', '+4': '4', '7,': '7', ',5': '0.5', '-0': '0', '007': '7',
+    '12 500': '12500', '1 000 000,25': '1000000.25', '7,50': '7.50', ['9'.repeat(500)]: '9'.repeat(500) }
+  for (const [text, value] of Object.entries(good)) assert.equal(parseAmount(text), value, text)
+  for (const text of ['', '-', ',', '82 кг', '7 5', '1.200,5', '1e5', '5-3', 'седем', '--5']) assert.equal(parseAmount(text), null, text)
+  for (const text of ['-', '12 5', '1 0', ',']) assert.ok(isUnfinished(text), text)
+  for (const text of ['82 кг', 'а', '1.200,5']) assert.ok(!isUnfinished(text), text)
+  const entry = entryWith('2026-01-05', [{ id: 'kg', title: 'Тегло?', type: 'amount' }])
+  assert.ok(isEmpty(entry))
+  entry.answers[0].value = '0'
+  assert.ok(!isEmpty(entry))
 })
 
 test('само напълно празният запис е празен', () => {

@@ -19,13 +19,35 @@ export const dayName = (date) =>
 export const shortDay = (date) => new Intl.DateTimeFormat('bg-BG', DAY).format(asDate(date))
 
 // Въпросите, докато не са сменени. type: 'text' = текст, 'number' = число от 1 до 10,
-// 'list' = списък с оценки: неща, всяко с оценка от 1 до 10 или без.
+// 'amount' = произволно число, 'list' = списък с оценки: неща, всяко с оценка от 1 до 10 или без.
 // private: true = винаги „Само за мен“: всеки нов отговор започва с включено ключе
 export const DEFAULT_QUESTIONS = [
   { id: 'gave', title: 'Какво ми даде сили днес?', type: 'text' },
   { id: 'took', title: 'Какво ми ги отне?', type: 'text' },
   { id: 'mood', title: 'Настроение от 1 до 10?', type: 'number' },
 ]
+
+// Произволно число. Пази се като текст („-7.5“), за да няма граница за големината и точността.
+export const isAmount = (value) => typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value)
+
+// Написаното като число за пазене; null = не е число. Приема „7,5“, „7.5“, „−3“ и „12 500“.
+export function parseAmount(text) {
+  const found = text.trim().match(/^([-−–+]?)\s*(\d{1,3}(?:\s\d{3})+|\d*)(?:[.,](\d*))?$/)
+  if (!found) return null
+  const [, sign, whole, part = ''] = found
+  if (!whole && !part) return null
+  const value = (whole.replace(/\s/g, '').replace(/^0+(?=\d)/, '') || '0') + (part && `.${part}`)
+  return sign && sign !== '+' && /[1-9]/.test(value) ? `-${value}` : value
+}
+
+// Още не е число, но може да стане, ако се допише: „-“ или „12 5“ на път към „12 500“
+export const isUnfinished = (text) => /^[-−–+]?\s*(\d{1,3}(\s\d{3})*\s\d{0,2})?[.,]?$/.test(text.trimStart())
+
+export const showAmount = (value) => value.replace('.', ',')
+
+export const isNumeric = ({ type }) => type === 'number' || type === 'amount'
+// Числото, както се показва
+export const numberText = ({ type, value }) => (type === 'amount' ? showAmount(value) : String(value))
 
 export const cleanTitle = (title) => title.trim().replace(/\s+/g, ' ')
 
@@ -34,7 +56,7 @@ const newAnswer = ({ id, title, type, private: always }, isPrivate = Boolean(alw
   question: id,
   title,
   type,
-  ...(type === 'number' ? { value: null } : type === 'list' ? { items: [] } : { text: '' }),
+  ...(isNumeric({ type }) ? { value: null } : type === 'list' ? { items: [] } : { text: '' }),
   private: isPrivate,
 })
 
@@ -59,7 +81,7 @@ export function addQuestionTo({ answers }, question) {
 export const isFilled = ({ text, value }) => text !== '' || value !== null
 
 export const isAnswered = (answer) => {
-  if (answer.type === 'number') return answer.value !== null
+  if (isNumeric(answer)) return answer.value !== null
   if (answer.type === 'list') return answer.items.length > 0
   return answer.text !== ''
 }

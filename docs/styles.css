@@ -110,12 +110,20 @@ header button, #nav button { width: auto; min-height: 44px; margin: 0; padding: 
 @media (max-width: 359px) {
   header { column-gap: 4px; }
   header button, #nav button { padding: 8px 7px; font-size: 14px; }
+  .date { gap: 6px; font-size: 16px; }
+  .date input:not([type="checkbox"], [type="radio"]) { padding: 6px; }
 }
 /* opacity, а не visibility: клавиатурата и курсорът остават */
 .veiled main { opacity: 0; }
 textarea { min-height: 100px; field-sizing: content; resize: vertical; }
 section { margin: 28px 0; }
 section label { margin-bottom: 4px; }
+.date { display: flex; align-items: center; gap: 10px; }
+.date input:not([type="checkbox"], [type="radio"]) { flex: 0 1 auto; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 6px 10px; }
+.date button { width: auto; min-height: 44px; margin: 0; padding: 6px 0; }
+.amount { display: flex; gap: 8px; }
+.amount input:not([type="checkbox"], [type="radio"]) { flex: 1; min-width: 0; margin: 0; }
+.amount button { width: auto; margin: 0; }
 section > p:first-child { margin: 0 0 8px; }
 .scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .scale button { margin: 0; padding: 0; background: var(--field); color: var(--text); border: 1px solid var(--muted); }
@@ -134,6 +142,21 @@ section button.drop { width: auto; min-height: 44px; margin: 8px 0 0 auto; paddi
 .days h2 button { margin: 0; }
 .days ul { margin: 0 0 24px; padding: 0; list-style: none; }
 .days ul button, .found button { background: var(--field); color: var(--text); border: 1px solid var(--muted); text-align: left; font-weight: 400; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; }
+.chips button, .kinds button { min-height: 44px; margin: 0; padding: 6px 12px; background: var(--field); color: var(--text); border: 1px solid var(--muted); font-size: 16px; font-weight: 400; }
+.chips button { width: auto; max-width: 100%; text-align: left; }
+.chips button[aria-pressed="true"], .kinds button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.step { display: flex; align-items: center; gap: 8px; }
+.step p { flex: 1; margin: 0; text-align: center; }
+.step button { width: 56px; min-height: 44px; margin: 0; padding: 0; font-size: 24px; }
+[data-text="title"] { margin: 16px 0 8px; }
+.chart { display: block; width: 100%; touch-action: pan-y; }
+.chart text { fill: var(--muted); font-size: 12px; }
+.chart .grid { stroke: var(--muted); stroke-opacity: .25; }
+.chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.chart circle { fill: var(--accent); }
+.chart .chosen { r: 7px; stroke: var(--bg); stroke-width: 2; }
 .found { margin: 24px 0; padding: 0; list-style: none; }
 /* невидимите намерени дни не се подреждат, докато не се стигне до тях */
 .found li { margin-bottom: 20px; content-visibility: auto; contain-intrinsic-size: auto 120px; }

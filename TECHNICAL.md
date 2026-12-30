@@ -4,7 +4,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 
 ## Shape
 - Plain HTML/CSS/JS PWA, no framework, **no build step**. `docs/` IS the published site (GitHub Pages: branch `main`, folder `/docs`). The repo is public: no real data ever.
-- `docs/index.html` (CSP `default-src 'self'`: nothing can be loaded from or sent to other hosts), `app.js` (screens), `search.js` (search, no UI), `send.js` (export files, no UI), `backup.js` (full copy: file format, comparison, restore plan; no UI, no storage), `vault.js` (encryption and storage, no UI), `styles.css`, `manifest.webmanifest`, `sw.js`, `icons/`.
+- `docs/index.html` (CSP `default-src 'self'`: nothing can be loaded from or sent to other hosts), `app.js` (screens), `search.js` (search, no UI), `send.js` (export files, no UI), `chart.js` (number charts, no UI), `backup.js` (full copy: file format, comparison, restore plan; no UI, no storage), `vault.js` (encryption and storage, no UI), `styles.css`, `manifest.webmanifest`, `sw.js`, `icons/`.
 - All URLs relative (site lives in a subfolder). The manifest has no `id` on purpose (it would resolve against the origin root).
 - `tools/make-icons.mjs` (`npm run icons`) draws the PNG icons.
 
@@ -15,7 +15,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - `saveEntry(session, entry)` (no `id` = new), `loadEntries(session)` returns `{entries, damaged}` (show `damaged`, never ignore it; `offerCleanup` puts a delete button under the message on „Всички дни“, a day and „Пълно копие“; never delete them automatically: a bug could make healthy entries look damaged), `deleteEntry(session, id)`.
 
 ## Evening entry (`docs/draft.js`, `docs/app.js`)
-- Entry: `{id, date: 'YYYY-MM-DD' (local), answers: [{question: <question id>, title, type: 'text'|'number'|'list', text | value: 1..10|null | items: [{text, value: 1..10|null}], private}]}`. The full copy uses this shape (a change needs a new `FORMAT` in `backup.js`); `send.js` reads it too. The title is stored in the entry, so later question changes never touch old entries.
+- Entry: `{id, date: 'YYYY-MM-DD' (local), answers: [{question: <question id>, title, type: 'text'|'number'|'amount'|'list', text | value: 1..10|null (number) | value: decimal string|null (amount) | items: [{text, value: 1..10|null}], private}]}`. The full copy uses this shape (a change needs a new `FORMAT` in `backup.js`; now 2, since `amount`; 1 is still read); `send.js` reads it too. The title is stored in the entry, so later question changes never touch old entries.
 - Entries from step 3 (`{gave, took, mood}`) are converted in memory by `upgradeEntry` (in `readEntries`) and rewritten only when edited. Keep it: such rows may exist in storage and must stay readable.
 - One entry per date (owner). Not enforced by storage; the UI opens the existing one. A damaged row has an unreadable date, so a new entry for that date is possible; the damaged row stays.
 - `createSaver`: every input is saved at once, one write at a time, latest wins; a failed write stays in memory (also while locked) and is retried. Delete goes through `saver.drop` first. All reads go through `readEntries` (flush + merge unsaved).
@@ -28,6 +28,18 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - Changing the date: an existing entry for it is opened; otherwise, if something is written, a dialog asks move / new empty / cancel. No limit on dates (past or future).
 
 - Delete all entries (step 3в): button at the bottom of „Всички дни“ (hidden when there are none) -> dialog `delete-all` with the count (incl. damaged); enabled only after „ИЗТРИЙ“ (`isConfirmed`, shared with „Започни отначало“). `vault.deleteAllEntries` clears only the `entries` store. `saver.dropAll` first (waits for a running write) and returns a restore used if the delete fails.
+
+## Any number and the date row (step 6)
+- Type `amount` („Произволно число“): `value` is a canonical decimal STRING (`-7.5`, `isAmount`) or `null`, so size and precision have no limit; shown with a comma (`showAmount`). `parseAmount` accepts comma or dot, minus signs, groups like „12 500“. `isNumeric` = number or amount: use it instead of checking `type === 'number'`.
+- `amountField`: while the text is not a number the value goes back to what it was before the edit (never loses a stored number) and „Напиши само число“ is shown; for an unfinished text („-“, „12 5“) only on blur. „+/−“ exists because decimal phone keyboards may lack a minus.
+- Date row: weekday + native date input + „Смени“; both use `showPicker()` (click default prevented so it opens once). `#today` is hidden on the entry screen only.
+
+## Chart (step 6, `docs/chart.js`)
+- `chartsOf(entries, questions)`: one chart per numeric question; grouped by id + type (rename keeps the chart), then merged by title + type. Two CURRENT questions merge only when their current titles are equal. A day may hold two numbers of one chart (rename after answering): both are drawn.
+- `exportOf` is the ONLY place that decides what leaves in the picture/page: private points are dropped, a chart left empty disappears, and the title falls back to that of an exported point if the current one could reveal a private question. Charts with private numbers are marked „(с числа „само за мен“)“: `Ментор` must never send those to an AI.
+- `layout()` returns plain shapes used by three outputs: `toSvg` (screen and web page) and `toPicture` (canvas -> PNG). The picture is drawn on canvas because the CSP blocks `blob:`/`data:` images. No inline styles in the SVG for the same reason.
+- Nothing is stored; the screen opens on the current month with the private tick off (cleared on every change and save).
+- Values above 1e300 cannot be drawn (`tooBig` says so under the chart).
 
 ## Questions (step 3а)
 - List of `{id, title, type, private?}`; the order is the display order. Stored encrypted in `meta['questions']` as `{iv, data}` (AAD `diaryId:questions`); no DB version change. Missing = `DEFAULT_QUESTIONS`; unreadable = defaults plus a visible warning. `wipeDiary` („Започни отначало“) removes them too.
@@ -50,7 +62,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - Results are appended in ~30 ms slices (`round` cancels a stale run): with 5 years of invented entries one letter froze the page for 10 s when rendered at once. `.found li` uses `content-visibility: auto`.
 
 ## Full copy and restore (step 5, `docs/backup.js`)
-- File: plain JSON `{app: 'dnevnik', format: 1, created, damaged, questions, entries}`, incl. private answers, never the lock. Raise `FORMAT` if the shape changes; a newer format is refused. `questions: null` = unreadable on the phone. `readBackup` throws `BackupError` for a foreign/broken file and counts invalid entries/questions.
+- File: plain JSON `{app: 'dnevnik', format: 2, created, damaged, questions, entries}`, incl. private answers, never the lock. Raise `FORMAT` if the shape changes; a newer format is refused. `questions: null` = unreadable on the phone. `readBackup` throws `BackupError` for a foreign/broken file and counts invalid entries/questions.
 - `compare(backup, phone)` -> `{missing, different, questions, untouched}`. Same day = same date; equal = same ANSWERED content (blank questions ignored). `planRestore` gives exactly what is written. Missing days always get a NEW id (the old id may be on another date in the phone); a replaced day keeps the phone's id. Nothing is ever removed from the entries.
 - Questions are matched by id, then by title (same type). `questions: null` in the diff = the copy brings nothing new (extra questions only in the phone do not count). `untouched` (questions never changed) = the copy's order and versions win by default.
 - `vault.restore`: everything sealed first, then ONE transaction. Refused while something is unsaved.
@@ -93,7 +105,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 `.gitignore` blocks `*.txt`, `*.csv`, `*.zip`, `*.json` (except package files), `dnevnik-*`, `*дневник*`, `backups/`, `exports/`. Exported files and backups are named `dnevnik-*`.
 
 ## Limits
-PIN is digits only. Numbers are 1..10 (owner). A question without text is not stored (owner approved). No limit on the number or length of questions. `ITERATIONS` = 1,000,000 (delay per attempt). No limit on attempts, lengths or entries.
+PIN is digits only. „Число от 1 до 10“ and list scores are 1..10 (owner); `amount` has no limit (only drawing stops at 1e300). A question without text is not stored (owner approved). No limit on the number or length of questions. `ITERATIONS` = 1,000,000 (delay per attempt). No limit on attempts, lengths or entries.
 
 ## In-app guide
 „Ръководство“ is its own screen (template `guide` in `index.html`), opened from „Настройки“.

@@ -22,7 +22,7 @@ Last updated: 2026-12-30.
 2. Step 3г: done (see below).
 3. Step 3д (search, Sonnet).
 4. Step 4: done (see below).
-5. Step 6: less space above the first question, screen stays awake while writing, mood chart (details not decided yet).
+5. Step 6: done (see below).
 
 ## Decided 2026-12-30 (after the phone check of „Версия 4“, all OK incl. copy, restore, file on the computer)
 - Rename „Пълно копие“ -> „Копие и възстановяване“ and step 3г: DONE, checked on the computer (375 and 320 px, invented data), „Версия 5“. Committed with the owner's „да“ on 2026-12-30. Waiting: upload by the owner, phone check (in a past day add from own questions / a new one, „Махни въпроса“ empty and answered; do not ask him to delete real entries: use a test question).
@@ -44,8 +44,14 @@ Last updated: 2026-12-30.
 
 - Phone check of „Версия 9“ by the owner 2026-12-30: all works; only the title „Изпращане“ was unclear. Renamed to „Изпрати или запази записи“ (his choice), checked on the computer (375 and 320 px), „Версия 10“.
 
-## Next conversation
-- Waiting: upload by the owner, phone check of „Версия 10“ (the new name only). Then step 6 (Sonnet, new conversation): less space above the first question, screen stays awake while writing, mood chart. Its details are NOT decided: ask one by one.
+## Step 6 (2026-12-30), the last step of the plan
+- „Версия 10“ confirmed on the phone by the owner 2026-12-30.
+- DONE, „Версия 11“: one-line date row, „Произволно число“ (copy file is now `format: 2`), „Графика“, picture and all-charts file. Decisions and Claude's own choices are in `SPEC.md`, „Удобства, произволно число и графика“. Do not re-ask. Screen-awake is dropped.
+- Checked on the computer with invented data (375 and 320 px, light and dark, offline; copy, restore and sending re-checked with the new type). NOT checked: the phone (calendar, number keyboard, real downloads).
+- Waiting: upload by the owner (VS Code), phone check of „Версия 11“: calendar opens from the date and „Смени“; number keyboard, comma and „+/−“; chart; picture and file in „Изтегляния“; a new full copy (old versions of the app cannot read it). No deleting of real entries.
+
+## Next
+- The approved plan is finished. Later ideas (not planned, `SPEC.md` section 3): short weekly review, link with `Ментор`.
 
 ## Facts to remember
 - Phone: Samsung. Bulgarian dictation via Google voice typing works only online.

@@ -1,5 +1,5 @@
 // Изпращане: кое влиза във файла и трите вида файл. Тук нищо не се изпраща и не се записва.
-import { dayName, isAnswered, isFilled, shortDay, today } from './draft.js'
+import { dayName, isAnswered, isFilled, isNumeric, numberText, shortDay, today } from './draft.js'
 
 // Последните 7 дни, заедно с днешния
 export function lastWeek(day = today()) {
@@ -27,7 +27,7 @@ export function exposedIn(entries, questions) {
 
 // Отговорът като редове
 export function linesOf(answer) {
-  if (answer.type === 'number') return [String(answer.value)]
+  if (isNumeric(answer)) return [numberText(answer)]
   if (answer.type === 'list') {
     return answer.items.filter(isFilled)
       .map(({ text, value }) => [text, value].filter((item) => item !== '' && item !== null).join(' · '))
@@ -67,7 +67,7 @@ function toText(days) {
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }
 // Управляващите знаци са забранени в XML: един такъв и Word отказва целия файл
-const escaped = (text) => text
+export const escaped = (text) => text
   // eslint-disable-next-line no-control-regex
   .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
   .replace(/[&<>"]/g, (sign) => ESCAPES[sign])

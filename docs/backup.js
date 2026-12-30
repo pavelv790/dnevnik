@@ -1,8 +1,8 @@
 // Пълно копие: какво има във файла, как се проверява и какво би променило възстановяването.
 // Тук нищо не се записва; записва само vault.restore.
-import { isAnswered, isFilled, makePrivate, today } from './draft.js'
+import { isAmount, isAnswered, isFilled, makePrivate, today } from './draft.js'
 
-const FORMAT = 1
+const FORMAT = 2 // 2: добавен е видът „произволно число“; файловете с 1 се четат както преди
 export const REMIND_AFTER = 7 // дни (решение на собственика)
 
 export class BackupError extends Error {}
@@ -32,6 +32,7 @@ const isDate = (value) => isText(value) && /^\d{4}-\d\d-\d\d$/.test(value)
 const VALUES = {
   text: ({ text }) => isText(text),
   number: ({ value }) => isScore(value),
+  amount: ({ value }) => value === null || isAmount(value),
   list: ({ items }) => Array.isArray(items)
     && items.every((row) => isObject(row) && isText(row.text) && isScore(row.value)),
 }

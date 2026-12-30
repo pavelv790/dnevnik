@@ -2,8 +2,13 @@ import {
   BackupError, compare, copyReminder, fileName, isNothingNew, makeBackup, newChoice, planRestore, readBackup, versionOf,
 } from './backup.js'
 import {
+  chartFileName, chartsOf, exportOf, layout, monthPeriod, pointsIn, stepMonth, stepYear, tooBig, toPage, toPicture, toSvg,
+  yearPeriod,
+} from './chart.js'
+import {
   addQuestionTo, applyQuestions, asDate, cleanTitle, createSaver, dayBefore, dayName, DEFAULT_QUESTIONS, isAnswered,
-  isEmpty, isFilled, makePrivate, missingFrom, newEntry, shortDay, today, upgradeEntry,
+  isEmpty, isFilled, isNumeric, isUnfinished, makePrivate, missingFrom, newEntry, numberText, parseAmount, shortDay,
+  showAmount, today, upgradeEntry,
 } from './draft.js'
 import { RELEASE } from './release.js'
 import { findInEntry, searchPattern } from './search.js'
@@ -95,6 +100,8 @@ function show(name, { lockOnLeave = true, session = null } = {}) {
   lockNow.hidden = settings.hidden = !session
   locksOnLeave = lockOnLeave
   showToday()
+  // В записа денят стои до датата му; още един ред само заема място
+  document.getElementById('today').hidden = name === 'entry'
   scrollTo(0, 0)
 }
 
@@ -420,8 +427,8 @@ function showDiary(session, notice = '') {
     const dayButton = (entry) => {
       const button = document.createElement('button')
       button.type = 'button'
-      const number = entry.answers.find((answer) => answer.type === 'number' && answer.value !== null)
-      button.textContent = dayName(entry.date) + (number ? ` · ${number.title} ${number.value}` : '')
+      const number = entry.answers.find((answer) => isNumeric(answer) && isAnswered(answer))
+      button.textContent = dayName(entry.date) + (number ? ` · ${number.title} ${numberText(number)}` : '')
       button.addEventListener('click', () => openDay(session, entry.date))
       return button
     }
@@ -437,6 +444,9 @@ function showDiary(session, notice = '') {
       list.appendChild(document.createElement('li')).append(dayButton(entry))
     }
     onAction('today', () => openDay(session, today()))
+    const chart = main.querySelector('[data-action="chart"]')
+    chart.hidden = !entries.length
+    chart.addEventListener('click', () => showChart(session))
     const count = entries.length + damaged.length
     const wipe = main.querySelector('[data-action="delete-all"]')
     wipe.addEventListener('click', () => deleteAll(session, count))
@@ -484,6 +494,205 @@ function showDiary(session, notice = '') {
       if (event.key === 'Enter') field.blur()
     })
     showFound()
+  })
+}
+
+function showChart(session) {
+  return withEntries(session, (data) => {
+    show('chart', { session })
+    settingsBack = () => showChart(session)
+    onAction('back', () => showDiary(session))
+    const part = (name) => main.querySelector(`[data-part="${name}"]`)
+    const notice = main.querySelector('.notice')
+    const error = main.querySelector('.error')
+    error.textContent = problemsIn(data)
+    const charts = chartsOf(data.entries, data.questions)
+      // Махнат въпрос остава, ако има числа; сегашен винаги
+      .filter(({ listed, points }) => listed || points.length)
+    part('no-questions').hidden = charts.length > 0
+    part('charts').hidden = !charts.length
+    if (!charts.length) return
+
+    let current = charts[0]
+    let kind = 'month'
+    let month = today().slice(0, -3)
+    let year = today().slice(0, -6)
+    const [from, to] = main.querySelectorAll('.dates input')
+    ;({ from: from.value, to: to.value } = monthPeriod(month))
+    const plot = main.querySelector('.plot')
+    const withPrivate = part('private').querySelector('input')
+    const buttons = { picture: main.querySelector('[data-action="picture"]'), page: main.querySelector('[data-action="page"]') }
+
+    // Какво не е наред с датите; '' = наред
+    function datesProblem() {
+      if (kind !== 'dates') return ''
+      if (!from.value || !to.value) return 'Избери двете дати.'
+      return from.value > to.value ? 'Първата дата е след втората.' : ''
+    }
+    const periodNow = () => ({
+      month: () => monthPeriod(month),
+      year: () => yearPeriod(year),
+      dates: () => ({ from: from.value, to: to.value }),
+      all: () => null,
+    })[kind]()
+    const exported = (list) => (datesProblem() ? [] : exportOf(list, periodNow(), withPrivate.checked))
+    const canDraw = (list) => list.some((item) => layout(item, 420))
+
+    function showExport() {
+      const points = datesProblem() ? [] : charts.flatMap((chart) => pointsIn(chart, periodNow()))
+      const mine = points.filter((point) => point.private).length
+      part('private').hidden = !mine
+      text('summary', mine && !withPrivate.checked
+        ? `Без ${countOf(mine, 'число', 'числа')} „Само за мен“.` : '')
+      const exposed = points.filter((point) => point.exposed).length
+      // Картинката е само на избрания въпрос; предупреждението казва къде влизат
+      const where = pointsIn(current, periodNow()).some((point) => point.exposed) ? '' : 'във файла с всички графики '
+      main.querySelector('.warn').textContent = exposed
+        ? `Внимание: ${where}${exposed === 1 ? 'влиза 1 старо число' : `влизат ${exposed} стари числа`} на въпрос, който сега е винаги „Само за мен“. В онзи ден не е отбелязано. Ако не искаш да излезе, отвори деня и включи „Само за мен“ под отговора.`
+        : ''
+      buttons.picture.disabled = !canDraw(exported([current]))
+      buttons.page.disabled = !canDraw(exported(charts))
+    }
+
+    function showPlot() {
+      const problem = datesProblem()
+      const points = problem ? [] : pointsIn(current, periodNow())
+      const chart = layout({ type: current.type, points, period: periodNow() }, plot.clientWidth)
+      text('title', current.title)
+      text('point', chart ? 'Докосни графиката, за да видиш деня и числото.' : '')
+      text('big', tooBig(points))
+      plot.replaceChildren()
+      if (chart) drawPlot(plot, chart, current.title)
+      else if (problem || !points.length) {
+        const empty = document.createElement('p')
+        empty.textContent = problem || 'Няма числа за този период'
+        plot.append(empty)
+      }
+    }
+
+    // Всяка смяна и всяко запазване започват без „Само за мен“
+    function render() {
+      withPrivate.checked = false
+      for (const [index, button] of [...part('which').children].entries()) {
+        button.setAttribute('aria-pressed', String(charts[index] === current))
+      }
+      for (const button of main.querySelectorAll('.kinds button')) {
+        button.setAttribute('aria-pressed', String(button.value === kind))
+      }
+      const steps = kind === 'month' || kind === 'year'
+      main.querySelector('.step').hidden = !steps
+      main.querySelector('.dates').hidden = kind !== 'dates'
+      text('period', kind === 'month' ? monthName(`${month}-01`) : year)
+      for (const [name, label] of [['earlier', 'Предишн'], ['later', 'Следващ']]) {
+        main.querySelector(`[data-action="${name}"]`).setAttribute('aria-label',
+          kind === 'month' ? `${label}${name === 'earlier' ? 'ия' : ''} месец` : `${label}а година`)
+      }
+      showPlot()
+      showExport()
+    }
+    const change = (work) => () => {
+      notice.textContent = ''
+      error.textContent = problemsIn(data)
+      work()
+      render()
+    }
+
+    part('which').append(...charts.map((chart) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = chart.title
+      button.addEventListener('click', change(() => { current = chart }))
+      return button
+    }))
+    for (const button of main.querySelectorAll('.kinds button')) {
+      button.addEventListener('click', change(() => { kind = button.value }))
+    }
+    const step = (by) => change(() => {
+      if (kind === 'month') month = stepMonth(month, by)
+      else year = stepYear(year, by)
+    })
+    onAction('earlier', step(-1))
+    onAction('later', step(1))
+    for (const field of [from, to]) field.addEventListener('change', change(() => {}))
+    withPrivate.addEventListener('change', showExport)
+
+    async function save(list, make) {
+      const mine = screen
+      const chosen = exported(list)
+      if (!canDraw(chosen)) return
+      const hidden = chosen.flatMap(({ points }) => points.filter((point) => point.private))
+      if (hidden.length) {
+        const answer = ask('chart-private')
+        main.querySelector('dialog [data-part="said"]').append(...hidden.map((point, index) => {
+          const line = document.createElement('p')
+          line.className = 'said'
+          // Въпросът се пише веднъж, над числата си
+          if (point.title !== hidden[index - 1]?.title) {
+            const title = document.createElement('strong')
+            title.textContent = point.title
+            line.append(title)
+          }
+          line.append(`${dayName(point.date)}: ${point.text}`)
+          return line
+        }))
+        if (await answer !== 'yes' || mine !== screen) return
+      }
+      try {
+        const file = await make(chosen)
+        if (mine !== screen) return
+        download(file)
+        render()
+        notice.textContent = `Файлът е ${file.name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“).`
+      } catch (problem) {
+        console.error(problem)
+        if (mine !== screen) return
+        error.textContent = 'Файлът не можа да се направи. Опитай пак.'
+      }
+      scrollTo(0, 0)
+    }
+    buttons.picture.addEventListener('click', () => save([current], async (chosen) => {
+      const picture = await toPicture(chosen[0], document.createElement('canvas'))
+      if (!picture) throw new Error('toBlob')
+      return new File([picture], chartFileName(chosen, 'png'), { type: 'image/png' })
+    }))
+    buttons.page.addEventListener('click', () => save(charts, (chosen) =>
+      new File([toPage(chosen)], chartFileName(chosen, 'html'), { type: 'text/html' })))
+    render()
+  })
+}
+
+// Графиката на екрана; докосване (или стрелките) показва деня и числото на най-близката точка
+function drawPlot(plot, chart, title) {
+  plot.innerHTML = toSvg(chart, title)
+  const svg = plot.firstElementChild
+  svg.tabIndex = 0
+  const circles = [...svg.querySelectorAll('circle')]
+  let chosen = -1
+  const choose = (index) => {
+    circles[chosen]?.classList.remove('chosen')
+    chosen = index
+    circles[index].classList.add('chosen')
+    // Последният елемент е най-отгоре
+    svg.append(circles[index])
+    const { point } = chart.dots[index]
+    text('point', `${dayName(point.date)}: ${point.text}${point.private ? ' (само за мен)' : ''}`)
+  }
+  const touch = (event) => {
+    const box = svg.getBoundingClientRect()
+    const x = (event.clientX - box.left) / box.width * chart.width
+    const y = (event.clientY - box.top) / box.height * chart.height
+    let nearest = 0
+    const away = (dot) => Math.abs(dot.x - x) * 1000 + Math.abs(dot.y - y)
+    for (const [index, dot] of chart.dots.entries()) if (away(dot) < away(chart.dots[nearest])) nearest = index
+    choose(nearest)
+  }
+  svg.addEventListener('pointerdown', touch)
+  svg.addEventListener('pointermove', touch)
+  svg.addEventListener('keydown', (event) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
+    if (!by) return
+    event.preventDefault()
+    choose(Math.min(chart.dots.length - 1, Math.max(0, chosen + by)))
   })
 }
 
@@ -1101,7 +1310,7 @@ function autosave(put, warning) {
   }
 }
 
-const TYPES = { text: 'текст', number: 'число от 1 до 10', list: 'списък с оценки' }
+const TYPES = { text: 'текст', number: 'число от 1 до 10', amount: 'произволно число', list: 'списък с оценки' }
 
 function showQuestions(session) {
   return withEntries(session, (data) => {
@@ -1227,6 +1436,11 @@ function answerSection(answer, keep) {
     return section
   }
 
+  if (answer.type === 'amount') {
+    amountField(section, answer, keep)
+    return section
+  }
+
   if (answer.type === 'list') {
     listRows(section, answer, keep)
     return section
@@ -1234,6 +1448,34 @@ function answerSection(answer, keep) {
 
   fillScale(section.querySelector('.scale'), answer.title, answer, keep)
   return section
+}
+
+// Произволно число. Докато написаното не е число, остава отговорът отпреди поправката.
+function amountField(section, answer, keep) {
+  const field = section.querySelector('input')
+  const warning = section.querySelector('.warn')
+  field.setAttribute('aria-label', answer.title)
+  field.value = answer.value === null ? '' : showAmount(answer.value)
+  let before = answer.value
+  const read = (finished) => {
+    const blank = field.value.trim() === ''
+    const value = parseAmount(field.value)
+    const wrong = !blank && value === null
+    warning.textContent = wrong && (finished || !isUnfinished(field.value)) ? 'Напиши само число' : ''
+    const next = wrong ? before : value
+    if (next === answer.value) return
+    answer.value = next
+    keep()
+  }
+  field.addEventListener('focus', () => { before = answer.value })
+  field.addEventListener('input', () => read(false))
+  field.addEventListener('blur', () => read(true))
+  // Цифровата клавиатура на някои телефони няма минус
+  section.querySelector('[data-action="sign"]').addEventListener('click', () => {
+    field.focus()
+    field.value = /^\s*[-−–]/.test(field.value) ? field.value.replace(/^\s*[-−–]\s*/, '') : `-${field.value.replace(/^\s*\+?\s*/, '')}`
+    read(false)
+  })
 }
 
 // Бутоните от 1 до 10; второ докосване на избраното число го маха
@@ -1364,7 +1606,8 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     const isToday = entry.date === today()
     days.textContent = isToday ? 'Всички дни' : 'Назад'
     fields.date.value = entry.date
-    main.querySelector('[data-part="weekday"]').textContent = dayName(entry.date)
+    main.querySelector('[data-part="weekday"]').textContent =
+      new Intl.DateTimeFormat('bg-BG', { weekday: 'long' }).format(asDate(entry.date))
     main.querySelector('[data-part="old"]').hidden = !stored || entry.date >= today()
     showPanel(false)
     showQuestionTools()
@@ -1450,6 +1693,15 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
 
   // Натискане на Enter в полето за дата не бива да презарежда страницата
   form.addEventListener('submit', (event) => event.preventDefault())
+
+  // „Смени“ и докосването на датата отварят календара
+  const openCalendar = (event) => {
+    if (!fields.date.showPicker) return fields.date.focus()
+    event.preventDefault()
+    fields.date.showPicker()
+  }
+  fields.date.addEventListener('click', openCalendar)
+  main.querySelector('[data-action="date"]').addEventListener('click', openCalendar)
 
   fields.date.addEventListener('change', () => {
     const date = fields.date.value

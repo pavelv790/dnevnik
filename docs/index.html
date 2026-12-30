@@ -94,11 +94,59 @@
     <label class="search">Търсене на дума
       <input type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"></label>
     <button type="button" data-action="today">Към днешния ден</button>
+    <button type="button" class="plain" data-action="chart">Графика</button>
     <p class="empty">Още няма записи.</p>
     <div class="days"></div>
     <p class="nothing" role="status" hidden>Нищо не е намерено.</p>
     <ul class="found"></ul>
     <button type="button" class="link" data-action="delete-all" hidden>Изтрий всички записи</button>
+  </template>
+
+  <template id="chart">
+    <button type="button" class="back" data-action="back">Назад</button>
+    <h2>Графика</h2>
+    <p class="notice" role="status"></p>
+    <p class="error" role="alert"></p>
+    <p data-part="no-questions" hidden>Още няма въпрос с число. Можеш да добавиш от „Настройки“, „Въпроси“.</p>
+    <div data-part="charts">
+      <div class="chips" role="group" aria-label="Въпрос" data-part="which"></div>
+      <div class="kinds" role="group" aria-label="Период">
+        <button type="button" value="month">Месец</button>
+        <button type="button" value="year">Година</button>
+        <button type="button" value="dates">От дата до дата</button>
+        <button type="button" value="all">Всичко</button>
+      </div>
+      <div class="step">
+        <button type="button" class="plain" data-action="earlier">‹</button>
+        <p class="question" data-text="period" role="status"></p>
+        <button type="button" class="plain" data-action="later">›</button>
+      </div>
+      <div class="dates">
+        <label>От <input name="from" type="date"></label>
+        <label>До <input name="to" type="date"></label>
+      </div>
+      <p class="question" data-text="title"></p>
+      <div class="plot"></div>
+      <p class="hint" data-text="point" role="status"></p>
+      <p class="hint" data-text="big"></p>
+      <h3>Извън дневника</h3>
+      <label class="check" data-part="private"><input type="checkbox"> <span>Нека влязат и числата „Само за мен“</span></label>
+      <p class="hint" data-text="summary"></p>
+      <p class="warn" role="alert"></p>
+      <button type="button" data-action="picture">Запази като картинка</button>
+      <button type="button" data-action="page">Всички графики в един файл</button>
+      <p class="hint">Картинката е само на графиката горе. Файлът е уеб страница с графиките на всички въпроси за същия период. Не са защитени.</p>
+    </div>
+  </template>
+
+  <template id="chart-private">
+    <dialog>
+      <h2>Влизат и числа „Само за мен“</h2>
+      <div class="scroll" data-part="said"></div>
+      <p>Файлът не е защитен. Всеки, който го получи, ще види и тях.</p>
+      <button type="button" value="yes">Да, нека влязат</button>
+      <button type="button" class="link" value="">Отказ</button>
+    </dialog>
   </template>
 
   <template id="settings">
@@ -280,17 +328,20 @@
     <h2>Ръководство</h2>
     <p>След отключване винаги се отваря записът за днес, дори ако преди това е бил отворен друг ден. „Всички дни“ показва месеците; докосни месец, за да видиш дните в него, и ден, за да го отвориш и поправиш. Второ докосване на месеца го затваря.</p>
     <p>„Търсене на дума“ най-горе във „Всички дни“ търси в написаното, и в нещата от списъците, и в „Само за мен“; не търси в самите въпроси и в числата. Главни и малки букви нямат значение, стига и част от думата. Под всеки намерен ден се вижда всяко място с по няколко думи около търсеното; докосни деня, за да видиш целия текст. Изтрий написаното в полето, за да видиш пак месеците. Търсенето става само в телефона.</p>
+    <p>„Графика“ във „Всички дни“ показва числата по дни, по един въпрос наведнъж. Избираш месец, година, от дата до дата или всичко; „‹“ и „›“ сменят месеца или годината. Докосни графиката, за да видиш деня и числото. Ден без отговор прекъсва чертата. Оценките в списъците не влизат. Махнат въпрос с числа остава там, а преименуван продължава същата графика.</p>
+    <p>„Запази като картинка“ пази графиката, която гледаш, а „Всички графики в един файл“ прави уеб страница с графиките на всички въпроси за същия период. Файловете отиват при изтеглените на телефона и не са защитени. Числата „Само за мен“ ги виждаш в дневника, но те не влизат във файловете. Ако сложиш отметка да влязат, дневникът първо ги показва и пита; след всяко запазване отметката пак е изключена.</p>
     <p>„Назад“ горе вляво връща предишния екран. Той и „Всички дни“ стоят в горната лента и се виждат и когато превърташ надолу. Стрелката „назад“ на самия телефон може да излезе от дневника и да го заключи.</p>
     <p>Записът се пази сам, докато пишеш, и само в този телефон. Няма бутон за запазване. Ако запазването не успее, най-горе на екрана излиза предупреждение и стои, докато не успее.</p>
     <p>Всяка дата има един запис. За допълване отвори деня и пиши нататък.</p>
     <p>„Пиша за вчера“ горе в днешния запис отваря вчерашния ден, например когато пишеш след полунощ. Вижда се само докато и вчера, и днес нямат запис.</p>
-    <p>Датата горе в записа се сменя с докосване. Ако за новата дата още няма запис, дневникът пита дали да премести написаното там.</p>
+    <p>Денят и датата на записа са на един ред. Докосни датата или „Смени“, за да избереш друг ден. Ако за новата дата още няма запис, дневникът пита дали да премести написаното там.</p>
     <p>Число от 1 до 10 се избира с едно докосване; второ докосване на същото число го маха. Всеки въпрос може да остане без отговор.</p>
+    <p>„Произволно число“ е за тегло, часове сън, температура и други: с половинки („7,5“ или „7.5“), с минус и колкото и да е голямо. Мярката пиши във въпроса, например „Тегло в килограми?“. Ако клавиатурата няма минус, натисни „+/−“. Ако излезе „Напиши само число“, написаното не е число и не се пази, докато не го поправиш; ако там вече е имало число, остава то.</p>
     <p>При списък с оценки пишеш по едно нещо на ред, по желание с оценка от 1 до 10, и с „Добави още“ продължаваш. „Само за мен“ важи за целия списък. „Махни“ под реда го маха; ако в него има нещо, първо пита. Празен ред не се пази.</p>
     <p>От „Настройки“, „Въпроси“ сменяш текста, подреждаш, махаш и добавяш въпроси. Промяната важи веднага за днешния запис; отговореното в него остава. Старите дни пазят своите въпроси.</p>
     <p>В минал ден можеш да промениш въпросите само за него. „Добави въпрос към този ден“ най-долу предлага твоите сегашни въпроси, които ги няма там, или нов въпрос само за този ден. „Махни въпроса“ под въпрос го маха от този ден заедно с отговора; ако има отговор, първо пита. Списъкът във „Въпроси“ не се променя. Ден, в който още нищо не е написано, не се пази, заедно с добавеното в него.</p>
     <p>Промените във „Въпроси“ се запазват сами. Написаният нов въпрос се добавя и когато излезеш от екрана или дневникът се заключи. „Добави въпроса“ е за да добавиш няколко един след друг.</p>
-    <p>Видът на отговора (текст, число или списък с оценки) се избира при добавяне. За друг вид махни въпроса и добави нов.</p>
+    <p>Видът на отговора (текст, число от 1 до 10, произволно число или списък с оценки) се избира при добавяне. За друг вид махни въпроса и добави нов.</p>
     <p>„Само за мен“ отбелязва отговор като личен. Пиши го с пръсти: микрофонът на клавиатурата праща гласа към Google.</p>
     <p>Ако един въпрос винаги е личен, включи „Винаги „Само за мен““ под него в „Настройки“, „Въпроси“. Всеки ден ключето му ще е включено от началото, а за отделен ден можеш да го изключиш. Включването важи и за днешния запис; по-старите дни не се променят.</p>
     <p>Триенето на запис пита за потвърждение и не може да се върне.</p>
@@ -325,9 +376,11 @@
         <p class="hint"></p>
         <button type="button" class="plain">Копие и възстановяване</button>
       </div>
-      <label><span>За кой ден е записът</span>
-        <input name="date" type="date" required></label>
-      <p class="hint" data-part="weekday"></p>
+      <div class="date">
+        <span data-part="weekday"></span>
+        <input name="date" type="date" required aria-label="Дата на записа">
+        <button type="button" class="link" data-action="date">Смени</button>
+      </div>
       <p class="hint" data-part="old" hidden>Това е стар запис. Той пази своите въпроси.</p>
       <div class="answers"></div>
       <div data-part="extra" hidden>
@@ -347,6 +400,7 @@
             <legend>Как ще отговаряш?</legend>
             <label class="check"><input type="radio" name="extra-type" value="text" checked> Текст</label>
             <label class="check"><input type="radio" name="extra-type" value="number"> Число от 1 до 10</label>
+            <label class="check"><input type="radio" name="extra-type" value="amount"> Произволно число</label>
             <label class="check"><input type="radio" name="extra-type" value="list"> Списък с оценки</label>
           </fieldset>
           <p class="warn" role="alert"></p>
@@ -378,6 +432,19 @@
       <p data-part="title"></p>
       <div class="scale" role="group"></div>
       <label class="check"><input type="checkbox"> Само за мен</label>
+    </section>
+  </template>
+
+  <template id="answer-amount">
+    <section>
+      <p data-part="title"></p>
+      <div class="amount">
+        <input type="text" inputmode="decimal" autocomplete="off">
+        <button type="button" class="plain" data-action="sign" aria-label="Смени плюс и минус">+/−</button>
+      </div>
+      <p class="warn" role="alert"></p>
+      <label class="check"><input type="checkbox"> Само за мен</label>
+      <p class="hint" data-part="mic" hidden>Пиши с пръсти: микрофонът на клавиатурата праща гласа към Google.</p>
     </section>
   </template>
 
@@ -416,6 +483,7 @@
         <legend>Как ще отговаряш?</legend>
         <label class="check"><input type="radio" name="type" value="text" checked> Текст</label>
         <label class="check"><input type="radio" name="type" value="number"> Число от 1 до 10</label>
+        <label class="check"><input type="radio" name="type" value="amount"> Произволно число</label>
         <label class="check"><input type="radio" name="type" value="list"> Списък с оценки</label>
       </fieldset>
       <p class="error" role="alert"></p>
