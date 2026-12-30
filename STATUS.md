@@ -60,6 +60,7 @@ Last updated: 2026-12-30.
 - The „Версия 11“ items were confirmed later, during the „Версия 12“ phone check above (points 5-8, 2026-12-30).
 - „Версия 13“ BUILT (visual only: a, b, c, e, f above; owner also asked for ALL action buttons filled, choice buttons stay light). `npm run check` OK (74 tests), checked in the browser with invented data (375 px light and dark, 320 px light). NOT checked: the phone, the downloaded chart picture/page with the new paper colour. Committed with the owner's „да“; waiting: upload by the owner (VS Code), phone check of „Версия 13".
 - Phone check of „Версия 13“ (2026-12-30): point 1 (version number) CONFIRMED. Point 2: box difference too weak in both themes; owner chose variant „В“ (stronger blue + coloured left stripe), built as „Версия 14“, committed with the owner's „да“; waiting: upload by the owner. Then on the phone: „Версия 14“, points 2-6 (boxes incl. dark theme, „Запазено ✓“, score captions, buttons, saved chart picture), one at a time; record only what he confirms.
+- Phone check of „Версия 14“: upload confirmed with git. Point 1 (version number „Версия 14“) CONFIRMED by the owner. Point 2: clearly different, but the colours clashed; owner chose variant „А“ (two blue tints), built as „Версия 15“, committed with the owner's approval; waiting: upload by the owner, phone check of the boxes (light and dark), then points 3-6.
 
 ## Next
 - The approved plan (incl. step 7) is finished. Later ideas (not planned, `SPEC.md` section 3): short weekly review, link with `Ментор`.
