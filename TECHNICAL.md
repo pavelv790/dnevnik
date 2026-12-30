@@ -4,7 +4,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 
 ## Shape
 - Plain HTML/CSS/JS PWA, no framework, **no build step**. `docs/` IS the published site (GitHub Pages: branch `main`, folder `/docs`). The repo is public: no real data ever.
-- `docs/index.html` (CSP `default-src 'self'`: nothing can be loaded from or sent to other hosts), `app.js` (screens), `backup.js` (full copy: file format, comparison, restore plan; no UI, no storage), `vault.js` (encryption and storage, no UI), `styles.css`, `manifest.webmanifest`, `sw.js`, `icons/`.
+- `docs/index.html` (CSP `default-src 'self'`: nothing can be loaded from or sent to other hosts), `app.js` (screens), `search.js` (search, no UI), `backup.js` (full copy: file format, comparison, restore plan; no UI, no storage), `vault.js` (encryption and storage, no UI), `styles.css`, `manifest.webmanifest`, `sw.js`, `icons/`.
 - All URLs relative (site lives in a subfolder). The manifest has no `id` on purpose (it would resolve against the origin root).
 - `tools/make-icons.mjs` (`npm run icons`) draws the PNG icons.
 
@@ -42,6 +42,12 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - Past = `entry.date < today()` (also an unsaved „Пиша за вчера“ day). Only there: „Добави въпрос към този ден“ (current questions not in the day by title + type, or a new one-off) and „Махни въпроса“ under each answer (dialog `drop-answer` only if answered). The permanent list is never touched. `missingFrom` / `addQuestionTo` in `draft.js`; a one-off question has a random id that exists only in that entry.
 - Saved through the normal `keep()`: an unsaved day with nothing answered is not stored. A stored day may have `answers: []`.
 - Typed one-off question is added on lock/leave (`onLeave`).
+
+## Search (step 3д, `docs/search.js`)
+- Field on „Всички дни“, hidden with no entries. Searches text answers and list item texts (also private ones); never titles, numbers or scores. NFC, case-insensitive regex, query is literal; words are matched as a phrase. No limit on matches or query length.
+- Excerpt: `AROUND` = 5 words each side (owner), „…“ where cut; every occurrence gets its own.
+- While searching the month list and „Изтрий всички записи“ are hidden. `searched` is kept until locking (like `openMonths`).
+- Results are appended in ~30 ms slices (`round` cancels a stale run): with 5 years of invented entries one letter froze the page for 10 s when rendered at once. `.found li` uses `content-visibility: auto`.
 
 ## Full copy and restore (step 5, `docs/backup.js`)
 - File: plain JSON `{app: 'dnevnik', format: 1, created, damaged, questions, entries}`, incl. private answers, never the lock. Raise `FORMAT` if the shape changes; a newer format is refused. `questions: null` = unreadable on the phone. `readBackup` throws `BackupError` for a foreign/broken file and counts invalid entries/questions.

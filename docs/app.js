@@ -6,6 +6,7 @@ import {
   makePrivate, missingFrom, newEntry, today, upgradeEntry,
 } from './draft.js'
 import { RELEASE } from './release.js'
+import { findInEntry, searchPattern } from './search.js'
 import * as vault from './vault.js'
 
 const main = document.querySelector('main')
@@ -25,6 +26,7 @@ let settingsBack = null // къде връща „Назад“ от „Наст
 // само файла и избора, без текст от записите.
 let restoring = null
 const openMonths = new Set() // отворените месеци във „Всички дни“; до заключването
+let searched = '' // търсеното във „Всички дни“; до заключването
 let onLeave = null // какво да се довърши, преди екранът да се смени или заключи
 const saver = createSaver(vault.saveEntry)
 const questionSaver = createSaver((session, { questions }) => vault.saveQuestions(session, questions))
@@ -87,6 +89,7 @@ function show(name, { lockOnLeave = true, session = null } = {}) {
   if (!session) {
     settingsBack = null
     openMonths.clear()
+    searched = ''
   } else if (!name.startsWith('restore')) restoring = null
   lockNow.hidden = settings.hidden = !session
   locksOnLeave = lockOnLeave
@@ -417,6 +420,14 @@ function showDiary(session, notice = '') {
     offerCleanup(session, data, (done) => showDiary(session, done))
     if (entries.length || damaged.length) main.querySelector('.empty').remove()
     const days = main.querySelector('.days')
+    const dayButton = (entry) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      const number = entry.answers.find((answer) => answer.type === 'number' && answer.value !== null)
+      button.textContent = dayName(entry.date) + (number ? ` · ${number.title} ${number.value}` : '')
+      button.addEventListener('click', () => openDay(session, entry.date))
+      return button
+    }
     let month, list
     for (const entry of entries.sort((a, b) => b.date.localeCompare(a.date))) {
       if (monthName(entry.date) !== month) {
@@ -426,19 +437,72 @@ function showDiary(session, notice = '') {
         heading.append(monthButton(month, list))
         days.append(heading, list)
       }
-      const button = document.createElement('button')
-      button.type = 'button'
-      const number = entry.answers.find((answer) => answer.type === 'number' && answer.value !== null)
-      button.textContent = dayName(entry.date) + (number ? ` · ${number.title} ${number.value}` : '')
-      button.addEventListener('click', () => openDay(session, entry.date))
-      list.appendChild(document.createElement('li')).append(button)
+      list.appendChild(document.createElement('li')).append(dayButton(entry))
     }
     onAction('today', () => openDay(session, today()))
     const count = entries.length + damaged.length
     const wipe = main.querySelector('[data-action="delete-all"]')
-    wipe.hidden = count === 0
     wipe.addEventListener('click', () => deleteAll(session, count))
+
+    const search = main.querySelector('.search')
+    const field = search.querySelector('input')
+    const found = main.querySelector('.found')
+    search.hidden = !entries.length
+    field.value = searched
+    // Докато се търси, месеците и „Изтрий всички записи“ са скрити
+    const nothing = main.querySelector('.nothing')
+    let round = 0
+    function showFound() {
+      const mine = ++round
+      const pattern = searchPattern(searched)
+      days.hidden = Boolean(pattern)
+      wipe.hidden = Boolean(pattern) || count === 0
+      found.replaceChildren()
+      nothing.hidden = true
+      if (!pattern) return
+      // На порции, за да не замръзва писането при много записи. Накрая се виждат всички.
+      let next = 0
+      const more = () => {
+        if (mine !== round || !found.isConnected) return
+        const until = performance.now() + 30
+        while (next < entries.length && performance.now() < until) {
+          const entry = entries[next++]
+          const hits = findInEntry(entry, pattern)
+          if (!hits.length) continue
+          const item = document.createElement('li')
+          item.append(dayButton(entry), ...hits.map(hitLine))
+          found.append(item)
+        }
+        if (next < entries.length) setTimeout(more)
+        else nothing.hidden = found.childElementCount > 0
+      }
+      more()
+    }
+    field.addEventListener('input', () => {
+      searched = field.value
+      showFound()
+    })
+    // Бутонът за търсене на клавиатурата я прибира, за да се видят намерените дни
+    field.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') field.blur()
+    })
+    showFound()
   })
+}
+
+// Едно намерено място: малко текст около търсеното, то е удебелено
+function hitLine(hit) {
+  const line = document.createElement('p')
+  line.className = 'hit'
+  const match = document.createElement('strong')
+  match.textContent = hit.match
+  line.append(hit.before, match, hit.after)
+  if (hit.private) {
+    const mark = document.createElement('small')
+    mark.textContent = 'Само за мен'
+    line.append(mark)
+  }
+  return line
 }
 
 // Бутон под съобщението за повредени записи. again показва същия екран наново.

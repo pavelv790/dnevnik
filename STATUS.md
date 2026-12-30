@@ -34,8 +34,12 @@ Last updated: 2026-12-30.
 - Phone check of „Версия 6“ (2026-12-30): all OK except the stuck buttons scroll away when the keyboard is open. Fixed with `interactive-widget=resizes-content`, „Версия 7“; committed with the owner's „да“; waiting: upload by the owner (VS Code), phone check (tap a field, scroll).
 - `.git/ORIG_HEAD` was zero-filled and broke VS Code sync; renamed to `ORIG_HEAD.broken` (2026-12-30).
 
+## Search, step 3д (2026-12-30)
+- Phone check of „Версия 7“ by the owner: stuck buttons stay with the keyboard open (OK).
+- Step 3д DONE: excerpt = about 5 words each side (owner). Checked on the computer (375 and 320 px, offline, 5 years of invented entries), „Версия 8“. Claude's own choices are listed in `SPEC.md`, „Търсачка“. Committed with the owner's „да“. Waiting: upload by the owner, phone check (search a word, part of a word, open a day, „Назад“).
+
 ## Next conversation
-- Ask only for the phone check of „Версия 7“ (stuck buttons with the keyboard open; everything else of „Версия 6“ was OK). Then step 3д (search, Sonnet; `SPEC.md`, „Търсачка“; only open detail: how much text around a match, show an example and ask). Then step 4 (Opus, new conversation), then 6.
+- Phone check of „Версия 8“, then step 4 (Opus, new conversation; `SPEC.md`: „Изпращане“, „Име на екрана и файл за четене“; approved, do not re-ask), then 6.
 
 ## Facts to remember
 - Phone: Samsung. Bulgarian dictation via Google voice typing works only online.
