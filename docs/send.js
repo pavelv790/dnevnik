@@ -13,12 +13,12 @@ export const inPeriod = (entries, period) => entries
   .filter(({ date }) => !period || (date >= period.from && date <= period.to))
   .sort((a, b) => a.date.localeCompare(b.date))
 
-// Отговорите „Само за мен“ в тези дни: { date, answer }
+// Отговорите „Лично“ в тези дни: { date, answer }
 export const privateIn = (entries) => entries.flatMap(({ date, answers }) => answers
   .filter((answer) => answer.private && isAnswered(answer))
   .map((answer) => ({ date, answer })))
 
-// Въпросът сега е „винаги Само за мен“, но този стар отговор не е отбелязан и би тръгнал
+// Въпросът сега е „винаги Лично“, но този стар отговор не е отбелязан и би тръгнал
 export function exposedIn(entries, questions) {
   const always = new Set(questions.filter((question) => question.private).map(({ id }) => id))
   return entries.flatMap(({ answers }) => answers
@@ -38,14 +38,14 @@ export function linesOf(answer) {
 }
 
 // ЕДИНСТВЕНОТО място, което решава какво излиза от дневника. Файловете се правят само от резултата.
-// chosen: Set с отбелязаните отговори „Само за мен“. За останалите във файла няма и следа.
+// chosen: Set с отбелязаните отговори „Лично“. За останалите във файла няма и следа.
 export const selectDays = (entries, chosen = new Set()) => entries
   .map(({ date, answers }) => ({
     date,
     answers: answers
       .filter((answer) => isAnswered(answer) && (!answer.private || chosen.has(answer)))
       .map((answer) => ({
-        title: answer.private ? `${answer.title} (само за мен)` : answer.title,
+        title: answer.private ? `${answer.title} (лично)` : answer.title,
         ...partsOf(answer),
       })),
   }))

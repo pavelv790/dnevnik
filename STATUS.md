@@ -80,6 +80,11 @@ Last updated: 2026-12-30.
 - „Версия 20“ BUILT: that red + the guide without 7 self-evident bits (`SPEC.md`, „Чисто червено и по-кратко „Ръководство““). The owner chose to KEEP the sentences about closing a month, clearing the search and „‹“ „›“. Do not re-ask. `npm run check` OK (74 tests), checked in the browser with invented data (375 px light, 320 px dark); NOT checked: the phone. Committed with the owner's „да“. Waiting: upload by the owner, then in a NEW conversation the phone check of „Версия 20“ (version number, the new red and thin frame, also dark theme and „Напиши само число“, the shorter guide) together with the second part of point 3 (Настройки → Въпроси „Махни“ → „Отказ“, copy dialog → „Отказ“, lock change, „Забравих“ screen without writing anything). Dark error text in the bluer box has lower contrast than before (about 3.6): lighten if the owner dislikes it.
 - Owner's style wish: menu steps written with arrows (Chrome → ⋮ → Настройки), not commas.
 
+## Phone check of „Версия 28“ (2026-12-30), COMPLETE
+- Confirmed by the owner: 1) „Версия 28“ shown; 2) the „Резервно копие и възстановяване“ button and screen; 3) the „Направи резервно копие“ dialog and „Отказ“; 4) the guide section.
+- Owner decided during the check (do not re-ask): a) hide the header „Настройки“ button on the „Настройки“ screen; b) rename „Само за мен“ to „Лично“ everywhere in the UI (texts only, stored records untouched).
+- „Версия 29“ BUILT: both changes, committed with the owner's approval. Waiting: upload by the owner, then in a NEW conversation the phone check (header on „Настройки“; „Лично“ under an answer, in „Въпроси“, in the copy dialog, in the guide).
+
 ## Next
 - The approved plan (incl. step 7) is finished. Later ideas (not planned, `SPEC.md` section 3): short weekly review, link with `Ментор`.
 

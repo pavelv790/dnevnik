@@ -34,23 +34,23 @@ test('периодът включва двата края и подрежда д
   assert.deepEqual(dates({ from: '2026-12-25', to: '2026-12-29' }), [])
 })
 
-test('„Само за мен“ и следа от тях няма в нито един вид файл', async () => {
+test('„Лично“ и следа от тях няма в нито един вид файл', async () => {
   const days = selectDays(inPeriod(ENTRIES, null))
-  // Денят, в който има само „Само за мен“, го няма изобщо
+  // Денят, в който има само „Лично“, го няма изобщо
   assert.deepEqual(days.map(({ date }) => date), ['2026-12-23', '2026-12-30', '2026-12-31'])
   for (const [format, content] of Object.entries(await contents(days))) {
-    assert.doesNotMatch(content, /ТАЙНА|само за мен|Какво ми ги отне|24 декември/i, format)
+    assert.doesNotMatch(content, /ТАЙНА|лично|Какво ми ги отне|24 декември/i, format)
     assert.match(content, /Книга/, format)
   }
 })
 
-test('влиза само отбелязаното „Само за мен“ и е означено', async () => {
+test('влиза само отбелязаното „Лично“ и е означено', async () => {
   const hidden = privateIn(inPeriod(ENTRIES, null))
   assert.deepEqual(hidden.map(({ answer }) => answer.text), ['ТАЙНА-2', 'ТАЙНА-1'])
   const days = selectDays(inPeriod(ENTRIES, null), new Set([hidden[0].answer]))
   for (const [format, content] of Object.entries(await contents(days))) {
     assert.match(content, /ТАЙНА-2/, format)
-    assert.match(content, /Какво ми ги отне\? \(само за мен\)/, format)
+    assert.match(content, /Какво ми ги отне\? \(лично\)/, format)
     assert.doesNotMatch(content, /ТАЙНА-1/, format)
   }
 })
@@ -68,7 +68,7 @@ test('празните въпроси не влизат; ден без отго�
   }])
 })
 
-test('стар неотбелязан отговор на въпрос, който вече е „винаги Само за мен“', () => {
+test('стар неотбелязан отговор на въпрос, който вече е „винаги Лично“', () => {
   const questions = QUESTIONS.map((question) => ({ ...question, private: question.id !== 'mood' }))
   assert.deepEqual(exposedIn(ENTRIES.slice(0, 2), questions).map(({ question }) => question), ['gave'])
   assert.deepEqual(exposedIn(ENTRIES, QUESTIONS), [])

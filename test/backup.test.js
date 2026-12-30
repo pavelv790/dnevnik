@@ -21,7 +21,7 @@ const phoneOf = (entries, questions = QUESTIONS, untouched = false) => ({ entrie
 const roundTrip = (data) => readBackup(makeBackup(data))
 const plan = (diff, choice, phone, day = '2026-12-30') => planRestore(diff, choice, phone, day)
 
-test('копието пази всичко, и „Само за мен“, и списъците', () => {
+test('копието пази всичко, и „Лично“, и списъците', () => {
   const entries = [entryOf('2026-12-27', 'Разходка "в" гората\n— нов ред', true), entryOf('2026-12-28', 'Иван')]
   const backup = roundTrip({ entries, questions: QUESTIONS })
   assert.deepEqual(backup.entries, entries)
@@ -143,7 +143,7 @@ test('нов телефон: всичко от копието, в реда от 
   assert.equal(result.added, 1)
 })
 
-test('въпрос, станал „винаги само за мен“, важи и за днешния запис', () => {
+test('въпрос, станал „винаги лично“, важи и за днешния запис', () => {
   const mine = entryOf('2026-12-30', 'Иван')
   const phone = phoneOf([mine])
   const diff = compare(roundTrip({ entries: [], questions: QUESTIONS.map((q) => ({ ...q, private: q.id === 'gave' })) }), phone)

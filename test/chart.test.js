@@ -76,7 +76,7 @@ test('всякакви числа и периоди се чертаят вътр
   assert.match(tooBig(huge), /твърде голямо/)
 })
 
-test('„Само за мен“ и следа от тях няма във файла', () => {
+test('„Лично“ и следа от тях няма във файла', () => {
   const secret = { ...MOOD, title: 'ТАЙНА', private: true }
   const only = { id: 'only', title: 'СКРИТО', type: 'amount' }
   const entries = [day('2026-12-01', say(MOOD, 3)), day('2026-12-02', say(secret, 8, true), say(only, '777', true)), day('2026-12-03', say(MOOD, 4))]
@@ -86,10 +86,10 @@ test('„Само за мен“ и следа от тях няма във фа�
   const open = exportOf(charts, null)
   assert.deepEqual(open.map((chart) => [chart.title, values(chart)]), [['Настроение?', ['3', '4']]])
   const page = toPage(open)
-  assert.doesNotMatch(page, /ТАЙНА|СКРИТО|777|само за мен|2 декември/i)
+  assert.doesNotMatch(page, /ТАЙНА|СКРИТО|777|лично|2 декември/i)
   assert.doesNotMatch(page, /class="line" d=/)
   const all = toPage(exportOf(charts, null, true))
-  assert.match(all, /ТАЙНА \(с числа „само за мен“\)/)
+  assert.match(all, /ТАЙНА \(с лични числа\)/)
   assert.match(all, /777/)
 })
 

@@ -132,7 +132,7 @@ test('смяна на въпроси днес: отговореното оста
   assert.deepEqual(brief(applyQuestions(next, DEFAULT_QUESTIONS)), brief(entry), 'връщане на стария текст')
 })
 
-test('смененият въпрос остава „Само за мен“, ако преди е бил', () => {
+test('смененият въпрос остава „Лично“, ако преди е бил', () => {
   const [gave] = DEFAULT_QUESTIONS
   const entry = answered(newEntry('2026-01-05'), 0, { private: true })
   const next = applyQuestions(entry, [{ ...gave, title: 'Друг въпрос?' }])
@@ -179,7 +179,7 @@ test('триене на всичко: чакащото не се записва 
   assert.deepEqual(store.writes.map((entry) => entry.id), [first.id, second.id])
 })
 
-test('„винаги само за мен“: всеки нов ден започва с включено ключе, а празният не се записва', () => {
+test('„винаги лично“: всеки нов ден започва с включено ключе, а празният не се записва', () => {
   const questions = DEFAULT_QUESTIONS.map((question) => ({ ...question, private: question.id === 'took' }))
   const entry = entryWith('2026-02-03', questions)
   assert.deepEqual(entry.answers.map((answer) => answer.private), [false, true, false])
@@ -191,7 +191,7 @@ test('„винаги само за мен“: всеки нов ден запо
   assert.equal(entryWith('2026-02-04', questions).answers[1].private, true)
 })
 
-test('„винаги само за мен“ важи и за вече записания днес отговор, и за сменен въпрос', () => {
+test('„винаги лично“ важи и за вече записания днес отговор, и за сменен въпрос', () => {
   const entry = newEntry('2026-02-03')
   entry.answers[1].text = 'Измислено'
   assert.equal(makePrivate(entry, 'took'), true)

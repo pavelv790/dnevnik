@@ -48,7 +48,7 @@ export function chartsOf(entries, questions) {
       if (!group.listed) group.title = answer.title
       group.titles.add(answer.title)
       if (!hasNumber(answer)) {
-        // Само неща, без число: ако са „Само за мен“, текстът на въпроса пак не бива да излезе
+        // Само неща, без число: ако са „Лично“, текстът на въпроса пак не бива да излезе
         group.private ||= answer.private
         continue
       }
@@ -58,7 +58,7 @@ export function chartsOf(entries, questions) {
         text: numberText(answer),
         title: answer.title,
         private: answer.private,
-        // Въпросът сега е винаги „Само за мен“, а този стар отговор не е отбелязан
+        // Въпросът сега е винаги „Лично“, а този стар отговор не е отбелязан
         exposed: !answer.private && always.has(answer.question),
       })
     }
@@ -83,14 +83,14 @@ export const pointsIn = ({ points }, period) =>
   points.filter(({ date }) => !period || (date >= period.from && date <= period.to))
 
 // ЕДИНСТВЕНОТО място, което решава кои числа излизат от дневника. Картинката и файлът се правят само
-// от резултата. Без „Само за мен“ във файла няма следа от тях, нито от текста на такъв въпрос.
+// от резултата. Без „Лично“ във файла няма следа от тях, нито от текста на такъв въпрос.
 export const exportOf = (charts, period, withPrivate = false) => charts.map((chart) => {
   const points = pointsIn(chart, period).filter((point) => withPrivate || !point.private)
   const hidesTitle = !withPrivate && (chart.private || chart.points.some((point) => point.private))
     && !points.some(({ title }) => title === chart.title)
   const mine = points.some((point) => point.private)
   return {
-    title: `${hidesTitle ? points.at(-1)?.title : chart.title}${mine ? ' (с числа „само за мен“)' : ''}`,
+    title: `${hidesTitle ? points.at(-1)?.title : chart.title}${mine ? ' (с лични числа)' : ''}`,
     type: chart.type,
     period,
     points,

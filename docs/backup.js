@@ -170,7 +170,7 @@ export function planRestore(diff, choice, phone, day = today()) {
     if (shape(list) !== shape(phone.questions)) questions = list
   }
 
-  // Въпрос, станал „винаги само за мен“, важи и за днешния запис, както в екрана „Въпроси“
+  // Въпрос, станал „винаги лично“, важи и за днешния запис, както в екрана „Въпроси“
   const stored = phone.entries.find(({ date }) => date === day)
   const current = entries.find(({ date }) => date === day) ?? (stored && structuredClone(stored))
   if (questions && current) {

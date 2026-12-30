@@ -97,7 +97,9 @@ function show(name, { lockOnLeave = true, session = null } = {}) {
     openMonths.clear()
     searched = ''
   } else if (!name.startsWith('restore')) restoring = null
-  lockNow.hidden = settings.hidden = !session
+  lockNow.hidden = !session
+  // На самия екран „Настройки“ бутонът към него не би направил нищо
+  settings.hidden = !session || name === 'settings'
   locksOnLeave = lockOnLeave
   showToday()
   // В записа денят стои до датата му; още един ред само заема място
@@ -543,12 +545,12 @@ function showChart(session) {
       const mine = points.filter((point) => point.private).length
       part('private').hidden = !mine
       text('summary', mine && !withPrivate.checked
-        ? `Без ${countOf(mine, 'число', 'числа')} „Само за мен“.` : '')
+        ? `Без ${countOf(mine, 'лично число', 'лични числа')}.` : '')
       const exposed = points.filter((point) => point.exposed).length
       // Картинката е само на избрания въпрос; предупреждението казва къде влизат
       const where = pointsIn(current, periodNow()).some((point) => point.exposed) ? '' : 'във файла с всички графики '
       main.querySelector('.warn').textContent = exposed
-        ? `Внимание: ${where}${exposed === 1 ? 'влиза 1 старо число' : `влизат ${exposed} стари числа`} на въпрос, който сега е винаги „Само за мен“. В онзи ден не е отбелязано. Ако не искаш да излезе, отвори деня и включи „Само за мен“ под отговора.`
+        ? `Внимание: ${where}${exposed === 1 ? 'влиза 1 старо число' : `влизат ${exposed} стари числа`} на въпрос, който сега е винаги „Лично“. В онзи ден не е отбелязано. Ако не искаш да излезе, отвори деня и включи „Лично“ под отговора.`
         : ''
       buttons.picture.disabled = !canDraw(exported([current]))
       buttons.page.disabled = !canDraw(exported(charts))
@@ -570,7 +572,7 @@ function showChart(session) {
       }
     }
 
-    // Всяка смяна и всяко запазване започват без „Само за мен“
+    // Всяка смяна и всяко запазване започват без „Лично“
     function render() {
       withPrivate.checked = false
       for (const [index, button] of [...part('which').children].entries()) {
@@ -675,7 +677,7 @@ function drawPlot(plot, chart, title) {
     // Последният елемент е най-отгоре
     svg.append(circles[index])
     const { point } = chart.dots[index]
-    text('point', `${dayName(point.date)}: ${point.text}${point.private ? ' (само за мен)' : ''}`)
+    text('point', `${dayName(point.date)}: ${point.text}${point.private ? ' (лично)' : ''}`)
   }
   const touch = (event) => {
     const box = svg.getBoundingClientRect()
@@ -705,7 +707,7 @@ function hitLine(hit) {
   line.append(hit.before, match, hit.after)
   if (hit.private) {
     const mark = document.createElement('small')
-    mark.textContent = 'Само за мен'
+    mark.textContent = 'Лично'
     line.append(mark)
   }
   return line
@@ -870,7 +872,7 @@ function saidPart(answer) {
   part.append(title, linesOf(answer).join('\n'))
   if (answer.private) {
     const mark = document.createElement('small')
-    mark.textContent = 'Само за мен'
+    mark.textContent = 'Лично'
     part.append(mark)
   }
   return part
@@ -882,7 +884,7 @@ function contentOf(entry) {
   return answers.length ? answers.map(saidPart) : ['Празен запис.']
 }
 
-const titleOf = (question) => question.title + (question.private ? ' (винаги „Само за мен“)' : '')
+const titleOf = (question) => question.title + (question.private ? ' (винаги „Лично“)' : '')
 
 // Чете файла и дневника наново: между два екрана може да е имало заключване
 async function withRestore(session, work) {
@@ -1115,7 +1117,7 @@ function confirmRestore(session, state) {
   })
 }
 
-const PRIVATE_ANSWERS = (count) => countOf(count, 'отговор', 'отговора') + ' „Само за мен“'
+const PRIVATE_ANSWERS = (count) => countOf(count, 'личен отговор', 'лични отговора')
 
 function showSend(session) {
   return withEntries(session, (data) => {
@@ -1136,7 +1138,7 @@ function showSend(session) {
     text('week', `${shortDay(week.from)} – ${shortDay(week.to)}`)
 
     let entries = [] // записите в избрания период
-    let hidden = [] // отговорите „Само за мен“ в тях
+    let hidden = [] // отговорите „Лично“ в тях
     const chosen = new Set() // отбелязаните от тях; живее само докато екранът е отворен
 
     // Какво не е наред с датите; '' = наред
@@ -1180,7 +1182,7 @@ function showSend(session) {
       showSummary()
     }
 
-    // Всяка смяна на периода и всяко изпращане започват без „Само за мен“
+    // Всяка смяна на периода и всяко изпращане започват без „Лично“
     function startOver() {
       const period = { week, dates: { from: fields.from.value, to: fields.to.value }, all: null }[fields.period.value]
       part('dates').hidden = fields.period.value !== 'dates'
@@ -1191,7 +1193,7 @@ function showSend(session) {
       part('private').hidden = !hidden.length
       const exposed = exposedIn(entries, data.questions).length
       main.querySelector('.warn').textContent = exposed
-        ? `Внимание: ${exposed === 1 ? 'влиза 1 стар отговор' : `влизат ${exposed} стари отговора`} на въпрос, който сега е винаги „Само за мен“. В онзи ден не е отбелязан. Ако не искаш да тръгне, отвори деня и включи „Само за мен“ под отговора.`
+        ? `Внимание: ${exposed === 1 ? 'влиза 1 стар отговор' : `влизат ${exposed} стари отговора`} на въпрос, който сега е винаги „Лично“. В онзи ден не е отбелязан. Ако не искаш да тръгне, отвори деня и включи „Лично“ под отговора.`
         : ''
       showPrivate()
     }

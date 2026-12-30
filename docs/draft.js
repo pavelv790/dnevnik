@@ -24,7 +24,7 @@ export const shortDay = (date) => new Intl.DateTimeFormat('bg-BG', DAY).format(a
 // Въпросите, докато не са сменени. type: 'text' = текст, 'amount' = произволно число,
 // 'score' = оценка от 1 до 10 и по желание неща, всяко с оценка от 1 до 10 или без.
 // Старите видове 'number' (само оценка) и 'list' (само неща) стават 'score' още при четенето.
-// private: true = винаги „Само за мен“: всеки нов отговор започва с включено ключе
+// private: true = винаги „Лично“: всеки нов отговор започва с включено ключе
 export const DEFAULT_QUESTIONS = [
   { id: 'gave', title: 'Какво ми даде сили днес?', type: 'text' },
   { id: 'took', title: 'Какво ми ги отне?', type: 'text' },
@@ -100,13 +100,13 @@ export const isAnswered = (answer) => {
 }
 
 // Празен нов запис не се записва: ден без запис просто го няма.
-// Ключе „Само за мен“, което идва от въпроса, не е нещо написано; сменено на ръка е.
+// Ключе „Лично“, което идва от въпроса, не е нещо написано; сменено на ръка е.
 export const isEmpty = ({ answers }, questions = []) => {
   const always = new Set(questions.filter((question) => question.private).map(({ id }) => id))
   return !answers.some((answer) => isAnswered(answer) || answer.private !== always.has(answer.question))
 }
 
-// Въпросът е станал „винаги само за мен“: и вече записаният за деня отговор. Връща дали има промяна.
+// Въпросът е станал „винаги лично“: и вече записаният за деня отговор. Връща дали има промяна.
 export function makePrivate({ answers }, id) {
   const open = answers.filter((answer) => answer.question === id && !answer.private)
   for (const answer of open) answer.private = true
