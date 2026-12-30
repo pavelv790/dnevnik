@@ -104,6 +104,23 @@ Last updated: 2026-12-31.
 - Logic review asked by the owner (2026-12-30): five findings, all approved by him and BUILT in „Версия 31“ (`SPEC.md`, „След прегледа за нелогични неща“): spaces are not an answer; a copy with 0 entries does not count as the last copy, and with only the default questions no file is made; „Назад“ from the reminder's backup screen returns to the entry; a repeated question (same text AND same type) is refused, another type is allowed (decided, do not re-ask); „Обратно към днешния ден“ removed from „Всички дни“. Add them to the phone check.
 - The owner also backs up the project to a cloud service by hand, uploading everything: do NOT list changed files any more (owner, 2026-12-30).
 
+## Phone check of „Версия 31“ (2026-12-31), in progress
+- Upload confirmed with git and on the live site.
+- Point 1 CONFIRMED by the owner: „Версия 31“ shown in „Настройки“, old entries are there.
+- Point 2 CONFIRMED: „Запазено ✓“ is blue.
+- Point 4 CONFIRMED (done before point 3): the erased test day left „Всички дни“.
+- Point 3 CONFIRMED („as expected“): only „Лично“ survives locking, the day is not listed. „Пиша за вчера“ was visible (owner).
+- Point 5 CONFIRMED: delete-all dialog says „Не могат да се върнат.“ (more than one entry; the singular text is not checkable on the phone).
+- Point 6 CONFIRMED: „Изтрий дневника“ is pale with an empty field.
+- Point 7 CONFIRMED: repeated question refused, other type added.
+- Point 8 CONFIRMED: „(оценка)“ / „(число)“ in „Графика“.
+- Point 9 CONFIRMED: „Назад“ from the reminder's backup screen returns to the entry. The phone check of „Версия 31“ is COMPLETE.
+
+## Next (2026-12-31): PLANNING conversation with Opus, no code first
+- Owner asked (after the check): really meaningful DEFAULT questions, as a professional psychologist would design them: by tracking the answers a person learns what matters to them and how to reach it; per age group if needed; maximally useful from the very start. NOT decided yet: which questions, ages or not, how many, daily/weekly. Note for planning: defaults are used only while no questions are stored (the owner already has stored ones), and `backup.js` treats unchanged defaults specially (`untouched`, `hasNothing`). No diagnosis; the app cannot analyse text offline.
+- Suggested order (not yet approved): wording fix (a), then several entries per question (b), then the default questions (they may use b).
+- Raised at point 7, NOT built: a) refusal message should end „…друг вид отговор“ (owner's idea; same wording in the past-day message in `app.js`); b) NEW FEATURE wanted: several separate entries under one question also for text (кой видях: с родителите, с приятели, с колеги) and numbers (яйца: сутрин, обед, вечер), like „отделно нещо с оценка“. Needs a planning session (record shape, copy format, search, chart, sending: Opus).
+
 ## Facts to remember
 - Phone: Samsung. Bulgarian dictation via Google voice typing works only online.
 - Never ask for real entries, passwords or PINs in chat. Test with invented data only.
