@@ -129,3 +129,15 @@ section > p:first-child { margin: 0 0 8px; }
 .tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tools button { margin: 0; padding: 0; background: var(--field); color: var(--text); border: 1px solid var(--muted); }
 main > form { margin-top: 28px; }
+.reminder { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-bottom: 12px; }
+.reminder .hint { flex: 1 1 150px; }
+.reminder button { width: auto; min-height: 44px; margin: 0; padding: 6px 14px; font-size: 16px; }
+.picks { margin: 0; padding: 0; list-style: none; }
+.picks li { padding: 12px 0; border-bottom: 1px solid var(--muted); }
+.picks .question { margin: 0 0 4px; }
+.picks .hint { margin: 0 0 4px 34px; }
+.picks details, .version, [data-part="versions"] { margin: 0 0 8px 34px; }
+summary { min-height: 44px; padding: 8px 0; color: var(--accent); }
+.said { margin: 0 0 12px; white-space: pre-wrap; }
+.said strong { display: block; font-size: 16px; }
+.said small { display: block; font-size: 14px; color: var(--muted); }

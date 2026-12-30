@@ -101,8 +101,114 @@
     <p class="notice" role="status"></p>
     <button type="button" data-action="questions">Въпроси</button>
     <button type="button" data-action="change">Смяна на заключването</button>
+    <button type="button" data-action="backup">Пълно копие</button>
     <button type="button" data-action="guide">Ръководство</button>
     <p class="hint" data-text="release"></p>
+  </template>
+
+  <template id="backup">
+    <button type="button" class="back" data-action="back">Назад</button>
+    <h2>Пълно копие</h2>
+    <p class="notice" role="status"></p>
+    <p class="error" role="alert"></p>
+    <p data-text="last"></p>
+    <p>Копието е един файл с всички записи и твоите въпроси, за да не ги загубиш заедно с телефона. Направи го и го прехвърли на компютъра.</p>
+    <button type="button" data-action="copy">Направи копие</button>
+    <h3>Нов телефон или нещо липсва?</h3>
+    <p>Избираш файла с копието и после какво да вземеш от него. Нищо не се променя, преди да потвърдиш.</p>
+    <p class="hint">Ако дневникът се заключи, докато избираш файла, отключи го и ще продължи.</p>
+    <button type="button" class="plain" data-action="restore">Възстанови от копие</button>
+  </template>
+
+  <template id="copy-warning">
+    <dialog>
+      <h2>Файлът не е защитен</h2>
+      <p>В него е всичко, и „Само за мен“. Няма парола и <strong>всеки, който го отвори, може да го прочете</strong>.</p>
+      <p>Най-сигурно е да го прехвърлиш с кабел. По имейл или Viber остава и там.</p>
+      <button type="button" value="yes">Направи копие</button>
+      <button type="button" class="link" value="">Отказ</button>
+    </dialog>
+  </template>
+
+  <template id="restore">
+    <button type="button" class="back" data-action="back">Назад</button>
+    <h2>Възстановяване от копие</h2>
+    <p data-text="about"></p>
+    <p class="error" role="alert"></p>
+    <p data-part="nothing">Всичко от копието вече е в дневника. Няма какво да се възстановява.</p>
+    <section data-part="missing">
+      <h3>Липсващи дни</h3>
+      <p data-text="missing"></p>
+      <label class="check"><input type="checkbox" data-part="all"> <strong>Всички</strong></label>
+      <ul class="picks"></ul>
+    </section>
+    <section data-part="different">
+      <h3>Различни дни</h3>
+      <p>За тези дни има запис и в телефона, и в копието, но не са еднакви. Кой да остане?</p>
+      <div data-part="bulk">
+        <button type="button" class="plain" data-action="all-phone">За всички остави тези в телефона</button>
+        <button type="button" class="plain" data-action="all-copy">За всички вземи тези от копието</button>
+      </div>
+      <ul class="picks"></ul>
+    </section>
+    <section data-part="questions">
+      <h3>Въпроси</h3>
+      <p>Тези с отметка ще са в списъка ти от днес нататък. Старите дни пазят своите въпроси.</p>
+      <ul class="picks"></ul>
+    </section>
+    <button type="button" data-action="next">Продължи</button>
+    <button type="button" class="link" data-action="cancel">Отказ</button>
+  </template>
+
+  <template id="restore-day">
+    <li>
+      <label class="check"><input type="checkbox"> <span data-part="title"></span></label>
+      <details><summary>Виж какво пише</summary><div data-part="content"></div></details>
+    </li>
+  </template>
+
+  <template id="restore-pair">
+    <li>
+      <p class="question" data-part="title"></p>
+      <label class="check"><input type="radio" value="phone"> Остави този в телефона</label>
+      <div class="version" data-part="phone"></div>
+      <label class="check"><input type="radio" value="copy"> Вземи този от копието</label>
+      <div class="version" data-part="copy"></div>
+    </li>
+  </template>
+
+  <template id="restore-question">
+    <li>
+      <label class="check"><input type="checkbox"> <span data-part="title"></span></label>
+      <p class="hint" data-part="where"></p>
+      <div data-part="versions">
+        <label class="check"><input type="radio" value="phone"> <span data-part="phone"></span></label>
+        <label class="check"><input type="radio" value="copy"> <span data-part="copy"></span></label>
+      </div>
+    </li>
+  </template>
+
+  <template id="restore-safety">
+    <button type="button" class="back" data-action="back">Назад</button>
+    <h2>Първо копие на сегашното</h2>
+    <p>В него остава всичко, каквото е сега, ако после ти потрябва. И този файл не е защитен.</p>
+    <p class="notice" role="status"></p>
+    <p class="error" role="alert"></p>
+    <button type="button" data-action="copy">Направи копие на сегашното</button>
+    <div data-part="made" hidden>
+      <p>Погледни дали файлът е при изтеглените файлове на телефона („Изтегляния“). Ако дневникът се заключи междувременно, отключи го и ще продължиш оттук.</p>
+      <button type="button" data-action="next">Файлът е запазен, продължи</button>
+    </div>
+    <button type="button" class="link" data-action="cancel">Отказ</button>
+  </template>
+
+  <template id="restore-confirm">
+    <dialog>
+      <h2>Да възстановя ли?</h2>
+      <p data-part="plan"></p>
+      <button type="button" value="yes">Възстанови</button>
+      <button type="button" class="link" value="">Отказ</button>
+    </dialog>
   </template>
 
   <template id="guide">
@@ -129,7 +235,13 @@
     <p>Верният отговор на тайния въпрос също отваря дневника. Ако някой научи отговора, смени въпроса от „Настройки“, „Смяна на заключването“.</p>
     <p>Ако забравиш и паролата или ПИН-а, и отговора, записите в телефона не могат да се отворят.</p>
     <p>Номерът на версията е най-долу в „Настройки“. Нова версия идва, след като затвориш дневника напълно и го отвориш пак; понякога трябва два пъти.</p>
-    <p>Ако изтриеш данните на браузъра или приложението, записите изчезват.</p>
+    <p>Ако изтриеш данните на браузъра или приложението, записите изчезват. Остава само това, което е в последното пълно копие.</p>
+    <p>„Пълно копие“ в „Настройки“ прави един файл с всички записи, и „Само за мен“, и с твоите въпроси. Файлът отива при изтеглените файлове на телефона, а името му започва с „dnevnik“ и датата. Прехвърли го на компютъра с кабел, по имейл или по Viber.</p>
+    <p>Файлът не е защитен: всеки, който го отвори, може да го прочете. ПИН-ът, паролата и тайният въпрос не са в него.</p>
+    <p>Ако от последното копие са минали 7 дни, в днешния запис има ред с бутон „Пълно копие“. Датата показва кога е направен файлът, а не дали е на компютъра.</p>
+    <p>„Възстанови от копие“ показва кои дни липсват в телефона и кои са различни, а ти избираш какво да се вземе. Въпросите също се избират един по един. Дните, които ги няма в копието, остават.</p>
+    <p>Преди възстановяването дневникът прави копие на сегашното и после пита за потвърждение. На нов телефон първо си избираш ПИН или парола, после възстановяваш.</p>
+    <p>Повреден запис не може да влезе в копието. Дневникът казва колко такива има.</p>
   </template>
 
   <template id="entry">
@@ -139,6 +251,10 @@
         <button type="button" class="back" data-action="yesterday" hidden>Пиша за вчера</button>
       </div>
       <p class="notice" role="status"></p>
+      <div class="reminder" hidden>
+        <p class="hint"></p>
+        <button type="button" class="plain">Пълно копие</button>
+      </div>
       <label><span>За кой ден е записът</span>
         <input name="date" type="date" required></label>
       <p class="hint" data-part="weekday"></p>

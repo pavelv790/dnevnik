@@ -26,7 +26,7 @@ test('иконите от manifest съществуват и са с обяве�
 })
 
 test('всички адреси са относителни (сайтът е в подпапка на github.io)', () => {
-  for (const file of ['index.html', 'manifest.webmanifest', 'sw.js', 'app.js', 'vault.js', 'draft.js', 'release.js']) {
+  for (const file of ['index.html', 'manifest.webmanifest', 'sw.js', 'app.js', 'backup.js', 'vault.js', 'draft.js', 'release.js']) {
     assert.doesNotMatch(read(file), /(href=|src=|"src": |register\()["']\//, file)
   }
 })

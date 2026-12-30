@@ -192,13 +192,36 @@ export async function saveQuestions(session, questions) {
   await writeIfSame(session.diaryId, (meta) => meta.put(sealed, 'questions'))
 }
 
+async function loadSealed(session, name) {
+  const row = await transaction('readonly', (meta) => meta.get(name))
+  if (!row) return { value: null, damaged: false }
+  try {
+    return { value: await unseal(session, name, row), damaged: false }
+  } catch {
+    return { value: null, damaged: true }
+  }
+}
+
 // questions: null = още не са сменяни (или са повредени, тогава damaged е true)
 export async function loadQuestions(session) {
-  const row = await transaction('readonly', (meta) => meta.get('questions'))
-  if (!row) return { questions: null, damaged: false }
-  try {
-    return { questions: await unseal(session, 'questions', row), damaged: false }
-  } catch {
-    return { questions: null, damaged: true }
-  }
+  const { value, damaged } = await loadSealed(session, 'questions')
+  return { questions: value, damaged }
+}
+
+// Кога е правено последното пълно копие: 'YYYY-MM-DD' или null
+export const loadCopyDate = async (session) => (await loadSealed(session, 'copy')).value
+
+export async function saveCopyDate(session, date) {
+  const sealed = await seal(session, 'copy', date)
+  await writeIfSame(session.diaryId, (meta) => meta.put(sealed, 'copy'))
+}
+
+// Възстановяване: или се записва всичко, или нищо. questions: null = въпросите остават.
+export async function restore(session, { entries: chosen, questions }) {
+  const rows = await Promise.all(chosen.map(async (entry) => ({ id: entry.id, ...await seal(session, entry.id, entry) })))
+  const sealed = questions && await seal(session, 'questions', questions)
+  await writeIfSame(session.diaryId, (meta, entries) => {
+    for (const row of rows) entries.put(row)
+    if (sealed) meta.put(sealed, 'questions')
+  })
 }

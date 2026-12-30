@@ -1,5 +1,8 @@
 import {
-  applyQuestions, cleanTitle, createSaver, dayBefore, DEFAULT_QUESTIONS, isEmpty, isFilled, makePrivate,
+  BackupError, compare, copyReminder, fileName, isNothingNew, makeBackup, newChoice, planRestore, readBackup, versionOf,
+} from './backup.js'
+import {
+  applyQuestions, cleanTitle, createSaver, dayBefore, DEFAULT_QUESTIONS, isAnswered, isEmpty, isFilled, makePrivate,
   newEntry, today, upgradeEntry,
 } from './draft.js'
 import { RELEASE } from './release.js'
@@ -16,6 +19,9 @@ let locksOnLeave = false
 let screen = 0 // расте при всяка смяна на екрана
 let openSession = null // отключеният дневник на екрана; null = заключено
 let settingsBack = null // къде връща „Назад“ от „Настройки“: последният отворен ден или списъкът
+// Започнатото възстановяване: { file, choice, safety, atSafety }. Чака и при заключване, затова пази
+// само файла и избора, без текст от записите.
+let restoring = null
 const openMonths = new Set() // отворените месеци във „Всички дни“; до заключването
 let onLeave = null // какво да се довърши, преди екранът да се смени или заключи
 const saver = createSaver(vault.saveEntry)
@@ -30,6 +36,7 @@ const copyOf = (name) => document.getElementById(name).content.cloneNode(true)
 
 // Дневникът е изтрит: чакащото за него няма къде да се запише
 function forgetUnsaved() {
+  restoring = null
   saver.clear()
   questionSaver.clear()
   showUnsaved()
@@ -71,7 +78,7 @@ function show(name, { lockOnLeave = true, session = null } = {}) {
   if (!session) {
     settingsBack = null
     openMonths.clear()
-  }
+  } else if (!name.startsWith('restore')) restoring = null
   lockNow.hidden = settings.hidden = !session
   locksOnLeave = lockOnLeave
   showToday()
@@ -172,7 +179,7 @@ function showLocked(notice = '') {
   const names = NAMES[lock.kind]
   const form = main.querySelector('form')
   const { secret } = form.elements
-  main.querySelector('.notice').textContent = notice
+  main.querySelector('.notice').textContent = notice || (restoring ? RESTORE_WAITS : '')
   text('secret', names.field)
   setNumeric(secret, lock.kind === 'pin')
   revealToggle(form)
@@ -191,7 +198,7 @@ function showLocked(notice = '') {
       throw new InputError(NAMES[lock.kind].wrong)
     }
     keepStorage()
-    return () => openDay(session, today())
+    return () => (restoring ? continueRestore(session) : openDay(session, today()))
   })
   secret.focus()
 }
@@ -364,6 +371,8 @@ async function readEntries(session) {
     damaged,
     questions: unsaved?.questions ?? stored.questions ?? structuredClone(DEFAULT_QUESTIONS),
     questionsDamaged: stored.damaged && !unsaved,
+    untouched: !unsaved && !stored.questions,
+    lastCopy: await vault.loadCopyDate(session),
   }
 }
 
@@ -457,7 +466,344 @@ function showSettings(session, notice = '') {
   onAction('back', () => settingsBack())
   onAction('questions', () => showQuestions(session))
   onAction('change', () => showLockForm('change', undefined, session))
+  onAction('backup', () => showBackup(session))
   onAction('guide', () => showGuide(session))
+}
+
+// Датата без деня от седмицата: „3 януари 2027 г.“
+const shortDay = (date) => new Intl.DateTimeFormat('bg-BG', {
+  day: 'numeric', month: 'long', year: 'numeric',
+}).format(date)
+const countOf = (number, one, many) => `${number} ${number === 1 ? one : many}`
+
+// Подава файла на телефона. Дали е запазен, браузърът не казва.
+function download(name, content) {
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
+  link.download = name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000)
+}
+
+const backupOf = ({ entries, questions, damaged, questionsDamaged }) =>
+  makeBackup({ entries, questions: questionsDamaged ? null : questions, damaged: damaged.length })
+
+const NOT_IN_COPY = ({ damaged, questionsDamaged }) => [
+  damaged.length === 1 && 'Един запис е повреден и не е в копието.',
+  damaged.length > 1 && `${damaged.length} записа са повредени и не са в копието.`,
+  questionsDamaged && 'Твоите въпроси не могат да се прочетат и не са в копието.',
+].filter(Boolean).join(' ')
+
+function showBackup(session) {
+  return withEntries(session, (data) => {
+    show('backup', { session })
+    settingsBack ??= () => openDay(session, today())
+    onAction('back', () => showSettings(session))
+    const error = main.querySelector('.error')
+    error.textContent = problemsIn(data)
+    const showLast = (date) => text('last', date
+      ? `Последното копие е от ${shortDay(asDate(date))}`
+      : 'Още няма копие.')
+    showLast(data.lastCopy)
+    onAction('copy', async () => {
+      const from = screen
+      if (await ask('copy-warning') !== 'yes' || from !== screen) return
+      try {
+        const name = fileName()
+        const latest = await readEntries(session)
+        if (from !== screen) return
+        download(name, backupOf(latest))
+        main.querySelector('.notice').textContent =
+          `В копието има ${countOf(latest.entries.length, 'запис', 'записа')}. Файлът е ${name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“) и го прехвърли на компютъра.`
+        error.textContent = NOT_IN_COPY(latest)
+        scrollTo(0, 0)
+        await vault.saveCopyDate(session, today())
+        if (from === screen) showLast(today())
+      } catch (problem) {
+        if (problem instanceof vault.DiaryChangedError) return start()
+        console.error(problem)
+        if (from === screen) error.textContent = 'Нещо се обърка. Виж дали файлът е запазен, или опитай пак.'
+      }
+    })
+    onAction('restore', () => pickFile(session))
+  })
+}
+
+const RESTORE_WAITS = 'Отключи, за да продължи възстановяването от копие.'
+let picker = null // пази полето за файл живо, докато телефонът показва своя прозорец
+
+// Прозорецът за избор на файл скрива дневника и той се заключва; избраният файл изчаква отключването
+function pickFile({ diaryId }) {
+  picker = document.createElement('input')
+  picker.type = 'file'
+  picker.addEventListener('change', (event) => {
+    const [file] = event.target.files
+    picker = null
+    if (!file || lock?.diaryId !== diaryId) return
+    restoring = { file, choice: newChoice(), safety: null }
+    if (openSession) showRestore(openSession)
+    else if (main.querySelector('[data-action="forgot"]')) main.querySelector('.notice').textContent = RESTORE_WAITS
+  })
+  picker.click()
+}
+
+// Какво пише в един запис
+function contentOf(entry) {
+  const answers = entry.answers.filter(isAnswered)
+  if (!answers.length) return ['Празен запис.']
+  return answers.map((answer) => {
+    const part = document.createElement('p')
+    part.className = 'said'
+    const title = document.createElement('strong')
+    title.textContent = answer.title
+    const value = {
+      text: () => answer.text,
+      number: () => String(answer.value),
+      list: () => answer.items.filter(isFilled)
+        .map((row) => [row.text, row.value].filter((item) => item !== '' && item !== null).join(' · ')).join('\n'),
+    }[answer.type]()
+    part.append(title, value)
+    if (answer.private) {
+      const mark = document.createElement('small')
+      mark.textContent = 'Само за мен'
+      part.append(mark)
+    }
+    return part
+  })
+}
+
+const titleOf = (question) => question.title + (question.private ? ' (винаги „Само за мен“)' : '')
+
+// Чете файла и дневника наново: между два екрана може да е имало заключване
+async function withRestore(session, work) {
+  const mine = restoring
+  const from = screen
+  let backup
+  try {
+    backup = readBackup(await mine.file.text())
+  } catch (problem) {
+    if (!(problem instanceof BackupError)) console.error(problem)
+    if (from !== screen) return
+    show('restore', { session })
+    settingsBack ??= () => openDay(session, today())
+    main.querySelector('.error').textContent = `${problem instanceof BackupError
+      ? problem.message : 'Файлът не може да се прочете.'} Нищо не е променено.`
+    for (const part of main.querySelectorAll('[data-part], [data-action="next"], [data-text="about"]')) part.hidden = true
+    main.querySelector('[data-action="cancel"]').hidden = true
+    onAction('back', () => showBackup(session))
+    return
+  }
+  return withEntries(session, (phone) => {
+    if (restoring !== mine) return
+    settingsBack ??= () => openDay(session, today())
+    work({ backup, phone, diff: compare(backup, phone), choice: mine.choice })
+  })
+}
+
+const continueRestore = (session) => (restoring.atSafety ? showSafety(session) : showRestore(session))
+
+function showRestore(session) {
+  restoring.atSafety = false
+  return withRestore(session, ({ backup, phone, diff, choice }) => {
+    show('restore', { session })
+    for (const name of ['back', 'cancel']) onAction(name, () => showBackup(session))
+    text('about', `${backup.created ? `Копието е от ${shortDay(backup.created)} ` : ''}В него има ${countOf(backup.entries.length, 'запис', 'записа')}.`)
+    const error = main.querySelector('.error')
+    error.textContent = [
+      backup.badEntries && `Във файла има ${countOf(backup.badEntries, 'запис, който не може да се прочете', 'записа, които не могат да се прочетат')}.`,
+      backup.badQuestions && 'Част от въпросите във файла не могат да се прочетат.',
+      problemsIn(phone),
+    ].filter(Boolean).join(' ')
+    const part = (name) => main.querySelector(`[data-part="${name}"]`)
+    const next = main.querySelector('[data-action="next"]')
+    const nothing = isNothingNew(diff)
+    part('nothing').hidden = !nothing
+    next.hidden = nothing
+    if (nothing) main.querySelector('[data-action="cancel"]').hidden = true
+    part('missing').hidden = !diff.missing.length
+    part('different').hidden = !diff.different.length
+    part('questions').hidden = !diff.questions
+
+    const mark = (set, key, on) => (on ? set.add(key) : set.delete(key))
+
+    text('missing', diff.missing.length === 1
+      ? 'Този ден го има в копието, а в телефона го няма. Добавя се, ако има отметка.'
+      : `Тези ${diff.missing.length} дни ги има в копието, а в телефона ги няма. Добавят се тези с отметка.`)
+    const all = part('all')
+    all.parentNode.hidden = diff.missing.length < 2
+    const boxes = []
+    const showAll = () => { all.checked = boxes.every((box) => box.checked) }
+    for (const { index, entry } of diff.missing) {
+      const item = copyOf('restore-day').firstElementChild
+      const box = item.querySelector('input')
+      item.querySelector('[data-part="title"]').textContent = dayName(entry.date)
+      item.querySelector('[data-part="content"]').append(...contentOf(entry))
+      box.checked = !choice.skipped.has(index)
+      box.addEventListener('change', () => {
+        mark(choice.skipped, index, !box.checked)
+        showAll()
+      })
+      boxes.push(box)
+      part('missing').querySelector('ul').append(item)
+    }
+    showAll()
+    all.addEventListener('change', () => {
+      for (const box of boxes) box.checked = all.checked
+      for (const { index } of diff.missing) mark(choice.skipped, index, !all.checked)
+    })
+
+    part('bulk').hidden = diff.different.length < 2
+    const pairs = []
+    for (const { index, entry, phone: other } of diff.different) {
+      const item = copyOf('restore-pair').firstElementChild
+      item.querySelector('[data-part="title"]').textContent = dayName(entry.date)
+      item.querySelector('[data-part="phone"]').append(...contentOf(other))
+      item.querySelector('[data-part="copy"]').append(...contentOf(entry))
+      const radios = [...item.querySelectorAll('input')]
+      const pick = (version) => {
+        mark(choice.fromCopy, index, version === 'copy')
+        for (const radio of radios) radio.checked = radio.value === version
+      }
+      for (const radio of radios) {
+        radio.name = `day-${index}`
+        radio.addEventListener('change', () => pick(radio.value))
+      }
+      pick(choice.fromCopy.has(index) ? 'copy' : 'phone')
+      pairs.push(pick)
+      part('different').querySelector('ul').append(item)
+    }
+    onAction('all-phone', () => pairs.forEach((pick) => pick('phone')))
+    onAction('all-copy', () => pairs.forEach((pick) => pick('copy')))
+
+    for (const [index, row] of (diff.questions ?? []).entries()) {
+      const item = copyOf('restore-question').firstElementChild
+      const inside = (name) => item.querySelector(`[data-part="${name}"]`)
+      const box = item.querySelector('input')
+      const changed = row.phone && row.copy && titleOf(row.phone) !== titleOf(row.copy)
+      const show = () => {
+        inside('title').textContent = titleOf(
+          row.phone && row.copy ? row[versionOf(diff, choice, row)] : row.phone ?? row.copy)
+      }
+      show()
+      inside('where').textContent = changed ? 'Различен е в телефона и в копието. Кой да остане?'
+        : row.phone && row.copy ? 'В телефона и в копието'
+          : row.phone ? 'Само в телефона' : 'Само в копието'
+      box.checked = !choice.dropped.has(row.key)
+      box.addEventListener('change', () => {
+        mark(choice.dropped, row.key, !box.checked)
+        inside('versions').hidden = !changed || !box.checked
+      })
+      inside('versions').hidden = !changed || !box.checked
+      if (changed) {
+        inside('phone').textContent = `От телефона: ${titleOf(row.phone)}`
+        inside('copy').textContent = `От копието: ${titleOf(row.copy)}`
+        for (const radio of inside('versions').querySelectorAll('input')) {
+          radio.name = `question-${index}`
+          radio.checked = radio.value === versionOf(diff, choice, row)
+          radio.addEventListener('change', () => {
+            choice.versions.set(row.key, radio.value)
+            show()
+          })
+        }
+      }
+      part('questions').querySelector('ul').append(item)
+    }
+
+    const warning = error.textContent
+    next.addEventListener('click', () => {
+      const plan = planRestore(diff, choice, phone)
+      if (!plan.entries.length && !plan.questions) {
+        error.textContent = [warning, 'С този избор няма какво да се промени.'].filter(Boolean).join(' ')
+        return scrollTo(0, 0)
+      }
+      // Празен дневник: няма какво да се пази
+      if (!phone.entries.length && !phone.damaged.length && phone.untouched) return confirmRestore(session)
+      showSafety(session)
+    })
+  })
+}
+
+// Отпечатък на сегашното: копието важи само ако оттогава нищо не е променено
+async function stateOf({ entries, questions }) {
+  const bytes = new TextEncoder().encode(JSON.stringify([entries, questions]))
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].join()
+}
+
+function showSafety(session) {
+  return withRestore(session, async ({ phone }) => {
+    const mine = restoring
+    mine.atSafety = true
+    const from = screen
+    const state = await stateOf(phone)
+    if (from !== screen) return
+    show('restore-safety', { session })
+    onAction('back', () => showRestore(session))
+    onAction('cancel', () => showBackup(session))
+    const showMade = () => {
+      const made = mine.safety?.state === state
+      main.querySelector('[data-part="made"]').hidden = !made
+      const button = main.querySelector('[data-action="copy"]')
+      button.classList.toggle('plain', made)
+      button.textContent = made ? 'Направи го още веднъж' : 'Направи копие на сегашното'
+      main.querySelector('.notice').textContent = made ? `Файлът е ${mine.safety.name}.` : ''
+    }
+    showMade()
+    main.querySelector('.error').textContent = NOT_IN_COPY(phone)
+    onAction('copy', () => {
+      const name = fileName('dnevnik-predi-vazstanovyavane')
+      download(name, backupOf(phone))
+      mine.safety = { name, state }
+      showMade()
+    })
+    onAction('next', () => confirmRestore(session, state))
+  })
+}
+
+// state: на какво е направено копието; без него дневникът трябва да е още празен
+function confirmRestore(session, state) {
+  return withRestore(session, async ({ phone, diff, choice }) => {
+    const from = screen
+    const error = main.querySelector('.error')
+    const isSame = async (data) => (state
+      ? await stateOf(data) === state
+      : !data.entries.length && !data.damaged.length && data.untouched)
+    if (!await isSame(phone)) return showSafety(session)
+    if (from !== screen) return
+    const plan = planRestore(diff, choice, phone)
+    const answer = ask('restore-confirm')
+    main.querySelector('dialog [data-part="plan"]').textContent = [
+      plan.added && `Ще се ${plan.added === 1 ? 'добави 1 ден' : `добавят ${plan.added} дни`}.`,
+      plan.changed && `Ще се ${plan.changed === 1 ? 'смени 1 ден' : `сменят ${plan.changed} дни`} с текста от копието.`,
+      plan.questions && 'Списъкът с въпросите ще се промени, според избора ти.',
+    ].filter(Boolean).join(' ')
+    if (await answer !== 'yes' || from !== screen) return
+    try {
+      const latest = await readEntries(session)
+      if (from !== screen) return
+      if (!await isSame(latest)) return showSafety(session)
+      if (saver.unsaved().length || questionSaver.unsaved().length) {
+        error.textContent = 'Последното написано още не е запазено. Нищо не е възстановено. Опитай пак.'
+        return
+      }
+      await vault.restore(session, plan)
+    } catch (problem) {
+      if (problem instanceof vault.DiaryChangedError) return start()
+      console.error(problem)
+      if (from === screen) error.textContent = 'Възстановяването не стана и нищо не е променено. Опитай пак.'
+      return
+    }
+    restoring = null
+    if (from === screen) {
+      showDiary(session, ['Възстановено.',
+        plan.added && `Добавени дни: ${plan.added}.`,
+        plan.changed && `Сменени дни: ${plan.changed}.`,
+        plan.questions && 'Въпросите са променени.',
+      ].filter(Boolean).join(' '))
+    } else if (!openSession) {
+      const notice = main.querySelector('[data-action="forgot"]') && main.querySelector('.notice')
+      if (notice) notice.textContent = 'Възстановяването завърши.'
+    }
+  })
 }
 
 function showGuide(session) {
@@ -475,7 +821,8 @@ function openDay(session, date, notice = '') {
     // Вчера и днес са празни: може би пишеш след полунощ за вчера
     const offerYesterday = !found && date === today()
       && !entries.some((other) => other.date === dayBefore(date))
-    showEntry(session, entry, { stored: Boolean(found), offerYesterday, questions, notice, warning: problemsIn(data) })
+    showEntry(session, entry, { stored: Boolean(found), offerYesterday, questions, notice, warning: problemsIn(data),
+      reminder: date === today() ? copyReminder(data.lastCopy, entries.length + data.damaged.length > 0) : null })
   })
 }
 
@@ -713,7 +1060,7 @@ function listRows(section, answer, keep) {
   })
 }
 
-function showEntry(session, entry, { stored, offerYesterday, questions, notice, warning }) {
+function showEntry(session, entry, { stored, offerYesterday, questions, notice, warning, reminder }) {
   show('entry', { session })
   settingsBack = () => openDay(session, entry.date)
   const days = main.querySelector('[data-action="days"]')
@@ -724,6 +1071,14 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
   main.querySelector('.notice').textContent = notice
   error.textContent = warning
   remove.hidden = !stored
+
+  // Тих ред: null = не е време, '' = още няма копие
+  const reminderRow = main.querySelector('.reminder')
+  reminderRow.hidden = reminder === null
+  reminderRow.querySelector('p').textContent = reminder
+    ? `Последното копие е от ${shortDay(asDate(reminder))}`
+    : 'Още няма копие.'
+  reminderRow.querySelector('button').addEventListener('click', () => showBackup(session))
 
   const yesterday = main.querySelector('[data-action="yesterday"]')
   const from = entry.date

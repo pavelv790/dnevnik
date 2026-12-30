@@ -40,7 +40,7 @@ export const newEntry = (date, questions) => ({
 // Ред от списък с оценки, в който има нещо
 export const isFilled = ({ text, value }) => text !== '' || value !== null
 
-const isAnswered = (answer) => {
+export const isAnswered = (answer) => {
   if (answer.type === 'number') return answer.value !== null
   if (answer.type === 'list') return answer.items.length > 0
   return answer.text !== ''
