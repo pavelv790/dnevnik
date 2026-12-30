@@ -101,6 +101,15 @@ export function createSaver(save) {
       await running?.catch(() => {})
     },
     clear: () => waiting.clear(),
+    // Преди триене на всичко. Връща как чакащите да се върнат, ако триенето не стане.
+    async dropAll() {
+      const kept = [...waiting]
+      waiting.clear()
+      await running?.catch(() => {})
+      return () => {
+        for (const [id, item] of kept) if (!waiting.has(id)) waiting.set(id, item)
+      }
+    },
     unsaved: () => [...waiting.values()].map((item) => item.entry),
   }
 }

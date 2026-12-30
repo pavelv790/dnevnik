@@ -145,3 +145,19 @@ test('след изтриване: първоначалните въпроси, 
   await vault.saveQuestions(other, [])
   assert.deepEqual(await vault.loadQuestions(session), { questions: null, damaged: true })
 })
+
+test('„Изтрий всички записи“ пази заключването и въпросите, а стар прозорец не може да трие', async () => {
+  const old = await vault.createDiary(MARIA)
+  await vault.wipeDiary()
+  const { session } = await vault.createDiary(MARIA)
+  const questions = [{ id: 'q', title: 'Как спах?', type: 'number' }]
+  await vault.saveQuestions(session, questions)
+  const entry = await vault.saveEntry(session, ENTRY)
+  await putRaw({ id: 'повреден', iv: new Uint8Array(12), data: new ArrayBuffer(32) })
+  await assert.rejects(vault.deleteAllEntries(old.session), vault.DiaryChangedError)
+  assert.deepEqual((await vault.loadEntries(session)).entries, [entry])
+  await vault.deleteAllEntries(session)
+  assert.deepEqual(await vault.loadEntries(session), { entries: [], damaged: [] })
+  assert.deepEqual(await vault.loadQuestions(session), { questions, damaged: false })
+  assert.ok(await vault.unlock(await vault.readLock(), MARIA.secret))
+})

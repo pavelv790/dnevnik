@@ -183,7 +183,7 @@ function showForgot() {
     answerForm.remove()
   }
   onSubmit(wipeForm, async () => {
-    if (wipeForm.elements.confirm.value.trim().toLocaleUpperCase('bg') !== 'ИЗТРИЙ') {
+    if (!isConfirmed(wipeForm.elements.confirm.value)) {
       throw new InputError('Нищо не е изтрито. Напиши думата ИЗТРИЙ, за да потвърдиш.')
     }
     await vault.wipeDiary()
@@ -359,7 +359,40 @@ function showDiary(session, notice = '') {
       list.appendChild(document.createElement('li')).append(button)
     }
     onAction('today', () => openDay(session, today()))
+    const count = entries.length + damaged.length
+    const wipe = main.querySelector('[data-action="delete-all"]')
+    wipe.hidden = count === 0
+    wipe.addEventListener('click', () => deleteAll(session, count))
   })
+}
+
+const isConfirmed = (value) => value.trim().toLocaleUpperCase('bg') === 'ИЗТРИЙ'
+
+async function deleteAll(session, count) {
+  const from = screen
+  const answer = ask('delete-all')
+  const dialog = main.querySelector('dialog')
+  dialog.querySelector('[data-part="count"]').textContent =
+    count === 1 ? 'Ще се изтрие 1 запис.' : `Ще се изтрият ${count} записа.`
+  const yes = dialog.querySelector('[value="yes"]')
+  dialog.querySelector('input').addEventListener('input', (event) => {
+    yes.disabled = !isConfirmed(event.target.value)
+  })
+  if (await answer !== 'yes' || from !== screen) return
+  const wipe = main.querySelector('[data-action="delete-all"]')
+  wipe.disabled = true
+  const restore = await saver.dropAll()
+  try {
+    await vault.deleteAllEntries(session)
+  } catch (problem) {
+    if (problem instanceof vault.DiaryChangedError) return start()
+    restore()
+    console.error(problem)
+    main.querySelector('.error').textContent = 'Записите не можаха да бъдат изтрити. Опитай пак.'
+    wipe.disabled = false
+    return
+  }
+  if (from === screen) showDiary(session, 'Всички записи са изтрити.')
 }
 
 function showSettings(session, notice = '') {

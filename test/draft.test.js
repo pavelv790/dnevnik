@@ -143,3 +143,18 @@ test('ред от списъка е попълнен и само с оценка
   assert.ok(isFilled({ text: 'а', value: null }))
 })
 
+
+test('триене на всичко: чакащото не се записва после, а при неуспех се връща', async () => {
+  const store = fakeStore()
+  const saver = createSaver(store.save)
+  const first = newEntry('2026-01-05')
+  const second = newEntry('2026-01-06')
+  saver.put({}, typed(first, 'едно'))
+  saver.put({}, typed(second, 'две'))
+  const restore = await saver.dropAll()
+  assert.deepEqual(store.writes, [])
+  assert.deepEqual(saver.unsaved(), [])
+  restore()
+  await saver.flush()
+  assert.deepEqual(store.writes.map((entry) => entry.id), [first.id, second.id])
+})

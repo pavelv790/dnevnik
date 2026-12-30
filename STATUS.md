@@ -13,14 +13,13 @@ Last updated: 2026-12-30.
 - 2026-12-30: phone check of dfe143b by the owner: all OK. Asked for two changes, built and checked on the computer, committed with the owner's „да“; waiting for upload: filled „‹ Назад“ / „Всички дни“ buttons; in the list with scores „Нещо N“ replaced by „Оценка“ above the numbers. After commit: ask about the search (yes/no), then 3в.
 
 ## Next
-- Owner's phone check of 6f69c40 + f6fcc44 (2026-12-30): everything works.
-- Built and checked on the computer (375px), committed with the owner's „да“ on 2026-12-30 (commit "List with scores"); waiting: upload by the owner, phone check: „‹ Назад“ as a real button on all screens, guide as its own screen (both asked by the owner), step 3б (list with scores), a „Махни“ button per list row with confirm, „Всички дни“ as a button (both asked 2026-12-30).
-- Open: owner asked whether to add a keyword search that finds the days (opinion given: worth it, on-device only; proposed as a separate step after 3в, before step 4). Not approved, not in `SPEC.md` yet.
-1. Step 3в (delete all, Sonnet), approved: `SPEC.md`, „Решено за въпросите и изтриването“ and „Предложено от Claude и одобрено от теб“; do not re-ask.
-2. Step 3г (add/remove questions in a past day, Sonnet), after 3в, before step 4. APPROVED: `SPEC.md`, „Въпроси в минал ден“.
+- 2026-12-30: phone check of 83ea1a0 by the owner: all OK.
+- Search APPROVED (owner, 2026-12-30): step 3д, after 3г, before step 4; all decisions in `SPEC.md`, „Търсачка“. Do not re-ask. Only open detail: how much text around a match (show the owner an example in 3д).
+- Step 3в („Изтрий всички записи“) built and checked on the computer (375px). Committed with the owner's „да“ on 2026-12-30 (commit "Delete all entries"). Waiting: upload by the owner, phone check.
+0. Owner asked (2026-12-30): review the whole app and suggest practical additions / optimisations. Ideas only, no code; in a new conversation (Opus), before 3г.
+1. Step 3г (add/remove questions in a past day, Sonnet). APPROVED: `SPEC.md`, „Въпроси в минал ден“.
+2. Step 3д (search, Sonnet).
 3. Step 4: sending a period as a text file (Opus).
-
-Next conversation: ask about the phone check of this commit, then about the search (yes/no), then build 3в.
 
 ## Facts to remember
 - Phone: Samsung. Bulgarian dictation via Google voice typing works only online.

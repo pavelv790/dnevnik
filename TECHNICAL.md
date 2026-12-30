@@ -23,6 +23,8 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - After unlock: always today's entry (owner, 2026-12-29; reopening the last old day looked like missing questions). A stored past entry shows „Това е стар запис. Той пази своите въпроси.“
 - Changing the date: an existing entry for it is opened; otherwise, if something is written, a dialog asks move / new empty / cancel. No limit on dates (past or future).
 
+- Delete all entries (step 3в): button at the bottom of „Всички дни“ (hidden when there are none) -> dialog `delete-all` with the count (incl. damaged); enabled only after „ИЗТРИЙ“ (`isConfirmed`, shared with „Започни отначало“). `vault.deleteAllEntries` clears only the `entries` store. `saver.dropAll` first (waits for a running write) and returns a restore used if the delete fails.
+
 ## Questions (step 3а)
 - List of `{id, title, type}`; the order is the display order. Stored encrypted in `meta['questions']` as `{iv, data}` (AAD `diaryId:questions`); no DB version change. Missing = `DEFAULT_QUESTIONS`; unreadable = defaults plus a visible warning. `wipeDiary` („Започни отначало“) removes them too.
 - `applyQuestions(entry, questions)` runs when TODAY's stored entry is opened (in memory; stored on the next edit): answered stay with their old title, unanswered are replaced, answered ones of removed questions go last. A replaced question inherits `private`. New entries for any date use the current questions; other stored days are never changed.

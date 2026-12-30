@@ -168,6 +168,10 @@ export async function saveEntry(session, entry) {
 export const deleteEntry = ({ diaryId }, id) =>
   writeIfSame(diaryId, (meta, entries) => entries.delete(id))
 
+// Само записите, и повредените: заключването, тайният въпрос и въпросите остават
+export const deleteAllEntries = ({ diaryId }) =>
+  writeIfSame(diaryId, (meta, entries) => entries.clear())
+
 // Повреден запис не се премълчава и не пречи на останалите: id-то му се връща в damaged
 export async function loadEntries(session) {
   const rows = await transaction('readonly', (meta, entries) => entries.getAll())
