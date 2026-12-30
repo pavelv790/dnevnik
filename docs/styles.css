@@ -4,8 +4,11 @@
   --field: #ffffff;
   --box: #e9ebed;
   --edge: #cbd0d5;
-  --box-alt: #dfe9f0;
-  --edge-alt: #b0c4d4;
+  --box-alt: #c6def3;
+  --edge-alt: #7fa9cc;
+  --box-muted: #505b64;
+  --stripe: #7d858d;
+  --stripe-alt: #2f7fc4;
   --saved: #2e6b3f;
   --on-saved: #ffffff;
   --text: #24303a;
@@ -20,8 +23,9 @@
     --field: #1f272e;
     --box: #1b2329;
     --edge: #36424c;
-    --box-alt: #1c2b37;
-    --edge-alt: #415a6e;
+    --box-alt: #1d3a57;
+    --edge-alt: #4f7ea8;
+    --box-muted: #aab5be;
     --saved: #9fd6a8;
     --on-saved: #10200f;
     --text: #e8e6e1;
@@ -157,8 +161,8 @@ section > p:first-child { margin: 0 0 8px; }
 section button.drop { width: auto; min-height: 44px; margin: 8px 0 0 auto; padding: 6px 16px; font-size: 16px; }
 .mine button { text-align: left; font-weight: 400; }
 /* горната лента остава отгоре при превъртане */
-.answers section { margin: 16px 0; padding: 14px; background: var(--box); border: 1px solid var(--edge); border-radius: 14px; }
-.answers section:nth-child(even) { background: var(--box-alt); border-color: var(--edge-alt); }
+.answers section { --muted: var(--box-muted); margin: 16px 0; padding: 14px; background: var(--box); border: 1px solid var(--edge); border-left: 7px solid var(--stripe); border-radius: 14px; }
+.answers section:nth-child(even) { background: var(--box-alt); border-color: var(--edge-alt); border-left-color: var(--stripe-alt); }
 .answers section > label:first-child { margin-top: 0; }
 [data-part="panel"], .answers section { scroll-margin-top: 160px; }
 .days { margin: 24px 0; }
