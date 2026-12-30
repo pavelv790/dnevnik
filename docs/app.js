@@ -7,7 +7,7 @@ import {
 } from './chart.js'
 import {
   addQuestionTo, applyQuestions, asDate, cleanTitle, createSaver, dayBefore, dayName, DEFAULT_QUESTIONS, hasNumber, isAnswered,
-  isEmpty, isFilled, isUnfinished, makePrivate, missingFrom, newEntry, numberText, parseAmount, shortDay,
+  isEmpty, isFilled, isUnfinished, makePrivate, missingFrom, newEntry, numberText, numericDate, parseAmount, shortDay,
   showAmount, today, upgradeEntry, upgradeQuestion,
 } from './draft.js'
 import { RELEASE } from './release.js'
@@ -83,10 +83,34 @@ function setNav(button) {
   document.querySelector('header h1').hidden = !!button
 }
 
+// Браузърът подрежда датата в своето поле според своя език, затова полето е невидимо
+// върху надпис „30.12.2026“, а докосването му отваря календара
+function showPicked(input) {
+  input.previousElementSibling.textContent = input.value ? numericDate(input.value) : 'Избери'
+}
+function setDate(input, value) {
+  input.value = value
+  showPicked(input)
+}
+function openCalendar(input, event) {
+  if (!input.showPicker) return input.focus()
+  event.preventDefault()
+  input.showPicker()
+}
+function readyDates() {
+  for (const input of main.querySelectorAll('.datebox input')) {
+    showPicked(input)
+    input.addEventListener('input', () => showPicked(input))
+    input.addEventListener('change', () => showPicked(input))
+    input.addEventListener('click', (event) => openCalendar(input, event))
+  }
+}
+
 // Сменя екрана. Старият изчезва изцяло, заедно с всичко написано в него.
 function show(name, { lockOnLeave = true, session = null } = {}) {
   main.replaceChildren(copyOf(name))
   if (!HIDES_TEXT) for (const input of main.querySelectorAll('input.secret')) input.type = 'password'
+  readyDates()
   // Бутонът за връщане отива в горната лента, за да се вижда и при превъртане; там замества заглавието
   setNav(main.querySelector('[data-action="back"], [data-action="days"]'))
   screen += 1
@@ -520,7 +544,9 @@ function showChart(session) {
     let month = today().slice(0, -3)
     let year = today().slice(0, -6)
     const [from, to] = main.querySelectorAll('.dates input')
-    ;({ from: from.value, to: to.value } = monthPeriod(month))
+    const first = monthPeriod(month)
+    setDate(from, first.from)
+    setDate(to, first.to)
     const plot = main.querySelector('.plot')
     const withPrivate = part('private').querySelector('input')
     const buttons = { picture: main.querySelector('[data-action="picture"]'), page: main.querySelector('[data-action="page"]') }
@@ -1133,8 +1159,8 @@ function showSend(session) {
     error.textContent = problems
 
     const week = lastWeek()
-    fields.from.value = week.from
-    fields.to.value = week.to
+    setDate(fields.from, week.from)
+    setDate(fields.to, week.to)
     text('week', `${shortDay(week.from)} – ${shortDay(week.to)}`)
 
     let entries = [] // записите в избрания период
@@ -1619,7 +1645,7 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     yesterday.hidden = !offerYesterday || stored || entry.date !== from
     const isToday = entry.date === today()
     days.textContent = isToday ? 'Всички дни' : 'Назад'
-    fields.date.value = entry.date
+    setDate(fields.date, entry.date)
     main.querySelector('[data-part="weekday"]').textContent =
       new Intl.DateTimeFormat('bg-BG', { weekday: 'long' }).format(asDate(entry.date))
     showPanel(false)
@@ -1706,14 +1732,8 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
   // Натискане на Enter в полето за дата не бива да презарежда страницата
   form.addEventListener('submit', (event) => event.preventDefault())
 
-  // „Смени“ и докосването на датата отварят календара
-  const openCalendar = (event) => {
-    if (!fields.date.showPicker) return fields.date.focus()
-    event.preventDefault()
-    fields.date.showPicker()
-  }
-  fields.date.addEventListener('click', openCalendar)
-  main.querySelector('[data-action="date"]').addEventListener('click', openCalendar)
+  // „Смени“ отваря същия календар като докосването на датата
+  main.querySelector('[data-action="date"]').addEventListener('click', (event) => openCalendar(fields.date, event))
 
   fields.date.addEventListener('change', () => {
     const date = fields.date.value

@@ -14,6 +14,9 @@ export function dayBefore(date) {
   return today(day)
 }
 
+// „2026-12-30“ -> „30.12.2026“, за полетата с календар
+export const numericDate = (date) => date.split('-').reverse().join('.')
+
 export const asDate = (date) => new Date(`${date}T12:00`)
 const DAY = { day: 'numeric', month: 'long', year: 'numeric' }
 export const dayName = (date) =>

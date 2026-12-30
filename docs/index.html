@@ -123,8 +123,8 @@
         <button type="button" data-action="later">›</button>
       </div>
       <div class="dates">
-        <label>От <input name="from" type="date"></label>
-        <label>До <input name="to" type="date"></label>
+        <label>От <span class="datebox"><span aria-hidden="true"></span><input name="from" type="date"></span></label>
+        <label>До <span class="datebox"><span aria-hidden="true"></span><input name="to" type="date"></span></label>
       </div>
       <p class="question" data-text="title"></p>
       <div class="plot"></div>
@@ -188,8 +188,8 @@
         <p class="hint under" data-text="week"></p>
         <label class="check"><input type="radio" name="period" value="dates"> От дата до дата</label>
         <div class="under" data-part="dates" hidden>
-          <label>От <input name="from" type="date"></label>
-          <label>До <input name="to" type="date"></label>
+          <label>От <span class="datebox"><span aria-hidden="true"></span><input name="from" type="date"></span></label>
+          <label>До <span class="datebox"><span aria-hidden="true"></span><input name="to" type="date"></span></label>
         </div>
         <label class="check"><input type="radio" name="period" value="all"> Всичко</label>
       </fieldset>
@@ -406,7 +406,7 @@
       </div>
       <div class="date">
         <span data-part="weekday"></span>
-        <input name="date" type="date" required aria-label="Дата на записа">
+        <span class="datebox"><span aria-hidden="true"></span><input name="date" type="date" required aria-label="Дата на записа"></span>
         <button type="button" data-action="date">Смени</button>
       </div>
       <div class="answers"></div>

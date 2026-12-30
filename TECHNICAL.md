@@ -33,7 +33,9 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 ## Any number and the date row (step 6)
 - Type `amount` („Произволно число“): `value` is a canonical decimal STRING (`-7.5`, `isAmount`) or `null`, so size and precision have no limit; shown with a comma (`showAmount`). `parseAmount` accepts comma or dot, minus signs, groups like „12 500“. `isNumeric` = number or amount: use it instead of checking `type === 'number'`.
 - `amountField`: while the text is not a number the value goes back to what it was before the edit (never loses a stored number) and „Напиши само число“ is shown; for an unfinished text („-“, „12 5“) only on blur. „+/−“ exists because decimal phone keyboards may lack a minus.
-- Date row: weekday + native date input + „Смени“; both use `showPicker()` (click default prevented so it opens once). `#today` is hidden on the entry screen only.
+- Date fields (version 30, owner: always 30.12.2026): a native date input shows the browser locale's order and cannot be formatted, so each one sits invisible inside `.datebox` over a `numericDate` label; click -> `showPicker()` (default prevented so it opens once). Set values ONLY with `setDate(input, value)` (else the label goes stale); `readyDates()` in `show()` wires every `.datebox` of a screen. A new date field needs the same wrapper.
+- Date row: weekday + date field + „Смени“ (same `openCalendar`). `#today` is hidden on the entry screen only.
+- „Въпроси“ rows (`.questions li`) share the box styles of `.answers section` (owner, version 30).
 
 ## Scores (step 7)
 - `score` („Оценка (може и на няколко неща)“) replaced `number` and `list`. `value` = the big score, chosen by the owner, never computed; `items` = optional things. Either one makes it answered. `hasNumber` = there is a number to show (a score with only things has none): use it before reading `value`.

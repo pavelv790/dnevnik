@@ -88,6 +88,9 @@ Last updated: 2026-12-30.
 
 ## Next
 - The approved plan (incl. step 7) is finished. Later ideas (not planned, `SPEC.md` section 3): short weekly review, link with `Ментор`.
+- „Версия 30“ BUILT (owner approved): date fields show 30.12.2026, question boxes in „Въпроси“ (`SPEC.md`, „Дати и кутии в „Въпроси““). `npm run check` OK (74 tests), checked in the browser with invented data (375 px light, 320 px dark). NOT checked: the phone (tap on the date opens the calendar). Committed with the owner's „да“. Waiting: upload by the owner, phone check of „Версия 30“.
+- NEXT (owner, 2026-12-30), new conversation: a new app icon, much more detailed and much more fun, one that makes him want to tap it and write. Nothing decided about the drawing: show options first, no code before his „да“. Icons are drawn by `tools/make-icons.mjs`. Android may update an installed app's icon late; never advise uninstalling without a backup (the entries would be lost).
+- The owner also backs up changed files to a cloud service by hand: after a change, list the changed files.
 
 ## Facts to remember
 - Phone: Samsung. Bulgarian dictation via Google voice typing works only online.
