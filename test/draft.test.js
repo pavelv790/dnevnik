@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   addQuestionTo, applyQuestions, createSaver, dayBefore, DEFAULT_QUESTIONS, isEmpty, isFilled, isUnfinished, makePrivate, missingFrom,
-  newEntry as entryWith, parseAmount, today, upgradeEntry,
+  newEntry as entryWith, parseAmount, today, upgradeEntry, upgradeQuestion,
 } from '../docs/draft.js'
 
 // Измислени записи; „паметта“ тук е обикновен списък
@@ -106,10 +106,10 @@ test('запис отпреди сменяемите въпроси се отв�
     answers: [
       { question: 'gave', title: 'Какво ми даде сили днес?', type: 'text', text: 'Разходка', private: false },
       { question: 'took', title: 'Какво ми ги отне?', type: 'text', text: 'Дълго събрание', private: true },
-      { question: 'mood', title: 'Настроение от 1 до 10?', type: 'number', value: 7, private: false },
+      { question: 'mood', title: 'Настроение от 1 до 10?', type: 'score', value: 7, items: [], private: false },
     ],
   })
-  assert.equal(upgradeEntry(entry), entry)
+  assert.deepEqual(upgradeEntry(entry), entry)
 })
 
 test('смяна на въпроси днес: отговореното остава, без отговор се сменя', () => {
@@ -140,7 +140,7 @@ test('смененият въпрос остава „Само за мен“, �
 })
 
 test('списък с оценки: празен не се записва, попълненият остава при смяна на въпроса', () => {
-  const list = { id: 'неща', title: 'Какво правих днес?', type: 'list' }
+  const list = { id: 'неща', title: 'Какво правих днес?', type: 'score' }
   const entry = entryWith('2026-01-05', [list])
   assert.deepEqual(entry.answers[0].items, [])
   assert.ok(isEmpty(entry))
@@ -207,10 +207,47 @@ test('минал ден: предлагат се само въпросите, к
   assert.deepEqual(missingFrom(entry, [renamed, ...DEFAULT_QUESTIONS]).map(({ title }) => title),
     ['Кое ме зареди?', DEFAULT_QUESTIONS[1].title, DEFAULT_QUESTIONS[2].title])
   const questions = structuredClone(DEFAULT_QUESTIONS)
-  addQuestionTo(entry, { id: 'once', title: 'Само днес', type: 'list' })
+  addQuestionTo(entry, { id: 'once', title: 'Само днес', type: 'score' })
   addQuestionTo(entry, { ...questions[1], private: true })
   assert.deepEqual(entry.answers.map(({ question, private: mine }) => [question, mine]),
     [['gave', false], ['once', false], ['took', true]])
   assert.deepEqual(entry.answers[1].items, [])
   assert.deepEqual(questions, DEFAULT_QUESTIONS)
+})
+
+test('старите видове въпроси стават „оценка“; старите отговори минават без загуба', () => {
+  const old = [{ id: 'm', title: 'Настроение?', type: 'number', private: true }, { id: 'l', title: 'Какво правих?', type: 'list' },
+    { id: 't', title: 'Текст?', type: 'text' }, { id: 'kg', title: 'Тегло?', type: 'amount' }]
+  const questions = old.map(upgradeQuestion)
+  assert.deepEqual(questions.map(({ id, type }) => [id, type]), [['m', 'score'], ['l', 'score'], ['t', 'text'], ['kg', 'amount']])
+  assert.equal(questions[0].private, true)
+  const items = [{ text: 'разходка', value: 8 }]
+  const answers = [
+    { question: 'm', title: 'Настроение?', type: 'number', value: 7, private: true },
+    { question: 'l', title: 'Какво правих?', type: 'list', items, private: false },
+    { question: 'gone', title: 'Махнат?', type: 'number', value: 3, private: false },
+  ]
+  const entry = { id: 'x', date: '2026-12-30', answers }
+  const before = structuredClone(entry)
+  const upgraded = upgradeEntry(entry)
+  assert.deepEqual(upgradeEntry(upgraded), upgraded)
+  const next = applyQuestions(upgraded, questions)
+  assert.deepEqual(next.answers, [
+    { question: 'm', title: 'Настроение?', type: 'score', value: 7, items: [], private: true },
+    { question: 'l', title: 'Какво правих?', type: 'score', value: null, items, private: false },
+    { question: 't', title: 'Текст?', type: 'text', text: '', private: false },
+    { question: 'kg', title: 'Тегло?', type: 'amount', value: null, private: false },
+    { question: 'gone', title: 'Махнат?', type: 'score', value: 3, items: [], private: false },
+  ])
+  assert.deepEqual(entry, before)
+  assert.deepEqual(applyQuestions(next, questions), next)
+  // В стария ден същият въпрос вече го има и не се предлага пак
+  assert.deepEqual(missingFrom(upgraded, questions).map(({ id }) => id), ['t', 'kg'])
+})
+
+test('оценка: стига голямата оценка или само едно нещо', () => {
+  const entry = entryWith('2026-12-30', [{ id: 'm', title: 'Настроение?', type: 'score' }])
+  assert.ok(isEmpty(entry))
+  assert.ok(!isEmpty(answered(entry, 0, { value: 1 })))
+  assert.ok(!isEmpty(answered(entry, 0, { items: [{ text: 'кафе', value: null }] })))
 })

@@ -5,8 +5,7 @@ const AROUND = 5 // думи преди и след намереното (реш
 // Търси се само в написаното: не в самите въпроси и не в числата
 const writtenIn = (answer) => {
   if (answer.type === 'text') return [answer.text]
-  if (answer.type === 'list') return answer.items.map((row) => row.text)
-  return []
+  return (answer.items ?? []).map((row) => row.text)
 }
 
 // Главни и малки букви нямат значение; част от дума намира. null = няма какво да се търси.

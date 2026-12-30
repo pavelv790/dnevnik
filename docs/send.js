@@ -1,5 +1,5 @@
 // Изпращане: кое влиза във файла и трите вида файл. Тук нищо не се изпраща и не се записва.
-import { dayName, isAnswered, isFilled, isNumeric, numberText, shortDay, today } from './draft.js'
+import { dayName, hasNumber, isAnswered, isFilled, numberText, shortDay, today } from './draft.js'
 
 // Последните 7 дни, заедно с днешния
 export function lastWeek(day = today()) {
@@ -25,14 +25,16 @@ export function exposedIn(entries, questions) {
     .filter((answer) => !answer.private && isAnswered(answer) && always.has(answer.question)))
 }
 
-// Отговорът като редове
+// Отговорът: lines = текстът или числото, items = нещата с оценка под него
+const partsOf = (answer) => ({
+  lines: answer.type === 'text' ? [answer.text] : hasNumber(answer) ? [numberText(answer)] : [],
+  items: (answer.items ?? []).filter(isFilled)
+    .map(({ text, value }) => [text, value].filter((item) => item !== '' && item !== null).join(' · ')),
+})
+// Целият отговор като редове
 export function linesOf(answer) {
-  if (isNumeric(answer)) return [numberText(answer)]
-  if (answer.type === 'list') {
-    return answer.items.filter(isFilled)
-      .map(({ text, value }) => [text, value].filter((item) => item !== '' && item !== null).join(' · '))
-  }
-  return [answer.text]
+  const { lines, items } = partsOf(answer)
+  return [...lines, ...items]
 }
 
 // ЕДИНСТВЕНОТО място, което решава какво излиза от дневника. Файловете се правят само от резултата.
@@ -44,8 +46,7 @@ export const selectDays = (entries, chosen = new Set()) => entries
       .filter((answer) => isAnswered(answer) && (!answer.private || chosen.has(answer)))
       .map((answer) => ({
         title: answer.private ? `${answer.title} (само за мен)` : answer.title,
-        isList: answer.type === 'list',
-        lines: linesOf(answer),
+        ...partsOf(answer),
       })),
   }))
   .filter(({ answers }) => answers.length)
@@ -58,8 +59,8 @@ const titleOf = (days) => span(days, shortDay, ' – ')
 function toText(days) {
   const parts = days.map(({ date, answers }) => [
     `=== ${dayName(date)} ===`,
-    ...answers.map(({ title, isList, lines }) =>
-      [title, ...lines.map((line) => (isList ? `- ${line}` : line))].join('\n')),
+    ...answers.map(({ title, lines, items }) =>
+      [title, ...lines, ...items.map((item) => `- ${item}`)].join('\n')),
   ].join('\n\n'))
   // Знакът отпред казва на програмите, че буквите са на кирилица (UTF-8)
   return `\uFEFFДневник\n${titleOf(days)}\n\n${parts.join('\n\n\n')}\n`
@@ -74,9 +75,11 @@ export const escaped = (text) => text
 
 function toHtml(days) {
   const body = days.map(({ date, answers }) => `<h2>${escaped(dayName(date))}</h2>\n${
-    answers.map(({ title, isList, lines }) => `<h3>${escaped(title)}</h3>\n${isList
-      ? `<ul>${lines.map((line) => `<li>${escaped(line)}</li>`).join('')}</ul>`
-      : `<p>${escaped(lines.join('\n'))}</p>`}`).join('\n')}`).join('\n')
+    answers.map(({ title, lines, items }) => [
+      `<h3>${escaped(title)}</h3>`,
+      ...lines.map((line) => `<p>${escaped(line)}</p>`),
+      ...(items.length ? [`<ul>${items.map((item) => `<li>${escaped(item)}</li>`).join('')}</ul>`] : []),
+    ].join('\n')).join('\n')}`).join('\n')
   return `<!doctype html>
 <html lang="bg">
 <head>
@@ -136,9 +139,10 @@ function toWord(days) {
     paragraph(titleOf(days)),
     ...days.flatMap(({ date, answers }) => [
       paragraph(dayName(date), 'Heading1'),
-      ...answers.flatMap(({ title, isList, lines }) => [
+      ...answers.flatMap(({ title, lines, items }) => [
         paragraph(title, 'Question'),
-        ...lines.map((line) => (isList ? paragraph(`• ${line}`, 'Item') : paragraph(line))),
+        ...lines.map((line) => paragraph(line)),
+        ...items.map((item) => paragraph(`• ${item}`, 'Item')),
       ]),
     ]),
   ].join('')

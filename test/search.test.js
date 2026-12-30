@@ -44,3 +44,9 @@ test('знаците се търсят буквално; няколко думи
   assert.deepEqual(lines(find([written('на  разходка')], ' на разходка ')), ['[на разходка]'])
   assert.equal(searchPattern('   '), null)
 })
+
+test('намира и нещата под оценката', () => {
+  const score = { type: 'score', title: 'Настроение?', value: 7, items: [{ text: 'разходка в парка', value: 8 }], private: true }
+  assert.deepEqual(lines(find([score], 'парк')), ['разходка в [парк]а'])
+  assert.deepEqual(find([score], '8'), [])
+})

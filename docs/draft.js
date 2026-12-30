@@ -18,14 +18,23 @@ export const dayName = (date) =>
 // Датата без деня от седмицата: „3 януари 2027 г.“
 export const shortDay = (date) => new Intl.DateTimeFormat('bg-BG', DAY).format(asDate(date))
 
-// Въпросите, докато не са сменени. type: 'text' = текст, 'number' = число от 1 до 10,
-// 'amount' = произволно число, 'list' = списък с оценки: неща, всяко с оценка от 1 до 10 или без.
+// Въпросите, докато не са сменени. type: 'text' = текст, 'amount' = произволно число,
+// 'score' = оценка от 1 до 10 и по желание неща, всяко с оценка от 1 до 10 или без.
+// Старите видове 'number' (само оценка) и 'list' (само неща) стават 'score' още при четенето.
 // private: true = винаги „Само за мен“: всеки нов отговор започва с включено ключе
 export const DEFAULT_QUESTIONS = [
   { id: 'gave', title: 'Какво ми даде сили днес?', type: 'text' },
   { id: 'took', title: 'Какво ми ги отне?', type: 'text' },
-  { id: 'mood', title: 'Настроение от 1 до 10?', type: 'number' },
+  { id: 'mood', title: 'Настроение от 1 до 10?', type: 'score' },
 ]
+
+const kindOf = ({ type }) => (type === 'number' || type === 'list' ? 'score' : type)
+export const upgradeQuestion = (question) => ({ ...question, type: kindOf(question) })
+const upgradeAnswer = (answer) => {
+  if (kindOf(answer) === answer.type) return answer
+  const { value = null, items = [], private: isPrivate, ...rest } = answer
+  return { ...rest, type: 'score', value, items, private: isPrivate }
+}
 
 // Произволно число. Пази се като текст („-7.5“), за да няма граница за големината и точността.
 export const isAmount = (value) => typeof value === 'string' && /^-?\d+(\.\d+)?$/.test(value)
@@ -45,7 +54,9 @@ export const isUnfinished = (text) => /^[-−–+]?\s*(\d{1,3}(\s\d{3})*\s\d{0,2
 
 export const showAmount = (value) => value.replace('.', ',')
 
-export const isNumeric = ({ type }) => type === 'number' || type === 'amount'
+export const isNumeric = ({ type }) => type === 'score' || type === 'amount'
+// Има число за показване; оценка само с неща няма
+export const hasNumber = (answer) => isNumeric(answer) && answer.value !== null
 // Числото, както се показва
 export const numberText = ({ type, value }) => (type === 'amount' ? showAmount(value) : String(value))
 
@@ -56,7 +67,7 @@ const newAnswer = ({ id, title, type, private: always }, isPrivate = Boolean(alw
   question: id,
   title,
   type,
-  ...(isNumeric({ type }) ? { value: null } : type === 'list' ? { items: [] } : { text: '' }),
+  ...(type === 'text' ? { text: '' } : { value: null, ...(type === 'score' ? { items: [] } : {}) }),
   private: isPrivate,
 })
 
@@ -77,13 +88,12 @@ export function addQuestionTo({ answers }, question) {
   return answer
 }
 
-// Ред от списък с оценки, в който има нещо
+// Нещо с оценка: ред, в който има поне едно от двете
 export const isFilled = ({ text, value }) => text !== '' || value !== null
 
 export const isAnswered = (answer) => {
-  if (isNumeric(answer)) return answer.value !== null
-  if (answer.type === 'list') return answer.items.length > 0
-  return answer.text !== ''
+  if (answer.type === 'text') return answer.text !== ''
+  return hasNumber(answer) || Boolean(answer.items?.length)
 }
 
 // Празен нов запис не се записва: ден без запис просто го няма.
@@ -100,13 +110,15 @@ export function makePrivate({ answers }, id) {
   return open.length > 0
 }
 
-// Записите отпреди сменяемите въпроси: { id, date, gave, took, mood }
+// Старите записи в сегашния вид, без загуба. В паметта на телефона се сменят чак при поправка.
+// Отпреди сменяемите въпроси са { id, date, gave, took, mood }.
 export function upgradeEntry(entry) {
-  if (entry.answers) return entry
+  if (entry.answers) return { ...entry, answers: entry.answers.map(upgradeAnswer) }
   return {
     id: entry.id,
     date: entry.date,
-    answers: DEFAULT_QUESTIONS.map(({ id, title, type }) => ({ question: id, title, type, ...entry[id] })),
+    answers: DEFAULT_QUESTIONS.map(({ id, title, type }) =>
+      ({ question: id, title, type, ...(type === 'score' ? { items: [] } : {}), ...entry[id] })),
   }
 }
 

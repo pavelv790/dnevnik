@@ -1,6 +1,6 @@
 // Пази файловете на приложението в телефона, за да се отваря без интернет.
 // VERSION се записва от `npm run stamp`, не се пише на ръка.
-const VERSION = '273275e55a7b'
+const VERSION = '3c54c3b2b496'
 const PREFIX = 'dnevnik-'
 const CACHE = PREFIX + VERSION
 const FILES = [

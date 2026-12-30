@@ -1,5 +1,5 @@
 // Графика: кои числа са в една графика, кое излиза във файл и как се чертае. Тук нищо не се записва.
-import { isAnswered, isNumeric, numberText, shortDay } from './draft.js'
+import { hasNumber, isAnswered, isNumeric, numberText, shortDay } from './draft.js'
 import { escaped } from './send.js'
 
 // Поредният номер на деня, без часове и смяна на часа
@@ -25,6 +25,7 @@ export const stepYear = (year, step) => pad(Number(year) + step, 4)
 
 // Една графика за всеки въпрос с число: { title, type, listed, private, points }.
 // Първо са сегашните въпроси, по реда им, после махнатите, които имат числа.
+// Нещата под оценката не се чертаят.
 // Преименуван въпрос (същото id) и въпроси с еднакъв текст и вид са в една графика.
 export function chartsOf(entries, questions) {
   const groups = new Map()
@@ -46,6 +47,11 @@ export function chartsOf(entries, questions) {
       const group = groupOf(answer.type, answer.question, false)
       if (!group.listed) group.title = answer.title
       group.titles.add(answer.title)
+      if (!hasNumber(answer)) {
+        // Само неща, без число: ако са „Само за мен“, текстът на въпроса пак не бива да излезе
+        group.private ||= answer.private
+        continue
+      }
       group.points.push({
         date,
         value: Number(answer.value),
@@ -122,7 +128,7 @@ function valueLabels(ticks) {
 
 // „От 1 до 10“ е винаги от 1 до 10; произволното число се нагажда
 function valueScale(type, values) {
-  if (type === 'number') {
+  if (type === 'score') {
     const ticks = Array.from({ length: 10 }, (_, index) => index + 1)
     return { low: 1, high: 10, ticks, labels: ticks.map(String) }
   }

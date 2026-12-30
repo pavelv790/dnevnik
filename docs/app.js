@@ -6,9 +6,9 @@ import {
   yearPeriod,
 } from './chart.js'
 import {
-  addQuestionTo, applyQuestions, asDate, cleanTitle, createSaver, dayBefore, dayName, DEFAULT_QUESTIONS, isAnswered,
-  isEmpty, isFilled, isNumeric, isUnfinished, makePrivate, missingFrom, newEntry, numberText, parseAmount, shortDay,
-  showAmount, today, upgradeEntry,
+  addQuestionTo, applyQuestions, asDate, cleanTitle, createSaver, dayBefore, dayName, DEFAULT_QUESTIONS, hasNumber, isAnswered,
+  isEmpty, isFilled, isUnfinished, makePrivate, missingFrom, newEntry, numberText, parseAmount, shortDay,
+  showAmount, today, upgradeEntry, upgradeQuestion,
 } from './draft.js'
 import { RELEASE } from './release.js'
 import { findInEntry, searchPattern } from './search.js'
@@ -386,7 +386,7 @@ async function readEntries(session) {
   return {
     entries: [...byId.values()].map(upgradeEntry),
     damaged,
-    questions: unsaved?.questions ?? stored.questions ?? structuredClone(DEFAULT_QUESTIONS),
+    questions: unsaved?.questions ?? stored.questions?.map(upgradeQuestion) ?? structuredClone(DEFAULT_QUESTIONS),
     questionsDamaged: stored.damaged && !unsaved,
     untouched: !unsaved && !stored.questions,
     lastCopy: await vault.loadCopyDate(session),
@@ -427,7 +427,7 @@ function showDiary(session, notice = '') {
     const dayButton = (entry) => {
       const button = document.createElement('button')
       button.type = 'button'
-      const number = entry.answers.find((answer) => isNumeric(answer) && isAnswered(answer))
+      const number = entry.answers.find(hasNumber)
       button.textContent = dayName(entry.date) + (number ? ` · ${number.title} ${numberText(number)}` : '')
       button.addEventListener('click', () => openDay(session, entry.date))
       return button
@@ -1284,19 +1284,37 @@ function openDay(session, date, notice = '') {
   })
 }
 
-// Записва и показва под полетата дали е станало
+// „Запазено ✓“ в горната лента: след истинско записване и кратка пауза, за да не мига на всяка буква
+const savedSign = document.getElementById('saved')
+let savedTimer
+function hideSaved() {
+  clearTimeout(savedTimer)
+  savedSign.textContent = ''
+}
+function showSaved() {
+  hideSaved()
+  savedTimer = setTimeout(() => {
+    // Полето, в което се пише, още има нещо неприето: „Напиши само число“ или въпрос без текст
+    const refused = document.activeElement?.closest('section, li')
+      ?.querySelector('.warn:not(:empty), [data-part="blank"]:not([hidden])')
+    if (refused || saver.unsaved().length || questionSaver.unsaved().length) return
+    savedSign.textContent = 'Запазено ✓'
+    savedTimer = setTimeout(hideSaved, 2000)
+  }, 600)
+}
+
+// Записва и показва горе дали е станало
 function autosave(put, warning) {
-  const saved = main.querySelector('[data-part="saved"]')
   const error = main.querySelector('.error')
   let changes = 0
   return async () => {
     const change = ++changes
-    saved.textContent = 'Запазва се…'
+    hideSaved()
     try {
       await put()
       if (change !== changes) return
       showUnsaved()
-      saved.textContent = 'Запазено.'
+      showSaved()
       error.textContent = warning
     } catch (problem) {
       if (problem instanceof vault.DiaryChangedError) {
@@ -1304,13 +1322,13 @@ function autosave(put, warning) {
         return start()
       }
       console.error(problem)
-      saved.textContent = ''
+      hideSaved()
       showUnsaved()
     }
   }
 }
 
-const TYPES = { text: 'текст', number: 'число от 1 до 10', amount: 'произволно число', list: 'списък с оценки' }
+const TYPES = { text: 'текст', score: 'оценка (може и на няколко неща)', amount: 'произволно число' }
 
 function showQuestions(session) {
   return withEntries(session, (data) => {
@@ -1441,12 +1459,8 @@ function answerSection(answer, keep) {
     return section
   }
 
-  if (answer.type === 'list') {
-    listRows(section, answer, keep)
-    return section
-  }
-
   fillScale(section.querySelector('.scale'), answer.title, answer, keep)
+  listRows(section, answer, keep)
   return section
 }
 
@@ -1500,12 +1514,11 @@ function fillScale(scale, label, target, changed) {
   showValue()
 }
 
-// Списък с оценки: по едно нещо на ред. В записа влизат само редовете, в които има нещо.
+// Нещата с оценка, по едно на ред. В записа влизат само редовете, в които има нещо.
 function listRows(section, answer, keep) {
   const list = section.querySelector('.rows')
   const rows = answer.items.map((row) => ({ ...row }))
   const addBlank = () => rows.push({ text: '', value: null })
-  if (!rows.length) addBlank()
   const changed = () => {
     answer.items = rows.filter(isFilled).map((row) => ({ ...row }))
     keep()
@@ -1532,7 +1545,6 @@ function listRows(section, answer, keep) {
       }
       const filled = isFilled(row)
       rows.splice(rows.indexOf(row), 1)
-      if (!rows.length) addBlank()
       render()
       if (filled) changed()
     })
@@ -1543,7 +1555,7 @@ function listRows(section, answer, keep) {
   render()
   section.querySelector('[data-action="more"]').addEventListener('click', () => {
     // Вече има празен ред накрая: пише се в него, вместо да се трупат празни
-    if (isFilled(rows.at(-1))) {
+    if (!rows.length || isFilled(rows.at(-1))) {
       addBlank()
       list.append(rowItem(rows.at(-1), rows.length - 1))
     }

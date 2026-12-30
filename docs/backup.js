@@ -1,8 +1,9 @@
 // Пълно копие: какво има във файла, как се проверява и какво би променило възстановяването.
 // Тук нищо не се записва; записва само vault.restore.
-import { isAmount, isAnswered, isFilled, makePrivate, today } from './draft.js'
+import { isAmount, isAnswered, isFilled, makePrivate, today, upgradeEntry, upgradeQuestion } from './draft.js'
 
-const FORMAT = 2 // 2: добавен е видът „произволно число“; файловете с 1 се четат както преди
+// 2: „произволно число“; 3: „оценка“ вместо „число от 1 до 10“ и „списък с оценки“. По-старите се четат.
+const FORMAT = 3
 export const REMIND_AFTER = 7 // дни (решение на собственика)
 
 export class BackupError extends Error {}
@@ -29,12 +30,14 @@ const isPrivate = (value) => value === undefined || typeof value === 'boolean'
 const isDate = (value) => isText(value) && /^\d{4}-\d\d-\d\d$/.test(value)
   && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value)
 
+const isItems = (items) => Array.isArray(items)
+  && items.every((row) => isObject(row) && isText(row.text) && isScore(row.value))
 const VALUES = {
   text: ({ text }) => isText(text),
+  score: ({ value, items }) => isScore(value) && isItems(items),
   number: ({ value }) => isScore(value),
   amount: ({ value }) => value === null || isAmount(value),
-  list: ({ items }) => Array.isArray(items)
-    && items.every((row) => isObject(row) && isText(row.text) && isScore(row.value)),
+  list: ({ items }) => isItems(items),
 }
 const isKnown = ({ type }) => isText(type) && Object.hasOwn(VALUES, type)
 
@@ -61,8 +64,8 @@ export function readBackup(text) {
     throw new BackupError('Това копие е от по-нова версия на дневника. Затвори дневника, отвори го пак и опитай отново.')
   }
   const listed = Array.isArray(data.questions) ? data.questions : []
-  const entries = data.entries.filter(isEntry)
-  const questions = listed.filter(isQuestion)
+  const entries = data.entries.filter(isEntry).map(upgradeEntry)
+  const questions = listed.filter(isQuestion).map(upgradeQuestion)
   return {
     created: Number.isNaN(Date.parse(data.created)) ? null : new Date(data.created),
     entries,
@@ -74,7 +77,8 @@ export function readBackup(text) {
 
 // Само написаното: празен въпрос не прави два записа различни
 const contentOf = ({ answers }) => JSON.stringify(answers.filter(isAnswered).map((answer) => JSON.stringify([
-  answer.title, answer.type, answer.text ?? answer.value ?? answer.items.filter(isFilled).map((row) => [row.text, row.value]),
+  answer.title, answer.type, answer.text ?? answer.value ?? null,
+  (answer.items ?? []).filter(isFilled).map((row) => [row.text, row.value]),
   Boolean(answer.private),
 ])).sort())
 

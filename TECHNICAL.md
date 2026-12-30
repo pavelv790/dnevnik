@@ -15,11 +15,12 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - `saveEntry(session, entry)` (no `id` = new), `loadEntries(session)` returns `{entries, damaged}` (show `damaged`, never ignore it; `offerCleanup` puts a delete button under the message on „Всички дни“, a day and „Пълно копие“; never delete them automatically: a bug could make healthy entries look damaged), `deleteEntry(session, id)`.
 
 ## Evening entry (`docs/draft.js`, `docs/app.js`)
-- Entry: `{id, date: 'YYYY-MM-DD' (local), answers: [{question: <question id>, title, type: 'text'|'number'|'amount'|'list', text | value: 1..10|null (number) | value: decimal string|null (amount) | items: [{text, value: 1..10|null}], private}]}`. The full copy uses this shape (a change needs a new `FORMAT` in `backup.js`; now 2, since `amount`; 1 is still read); `send.js` reads it too. The title is stored in the entry, so later question changes never touch old entries.
+- Entry: `{id, date: 'YYYY-MM-DD' (local), answers: [{question: <question id>, title, type: 'text'|'score'|'amount' (old stored rows also 'number'|'list'), text | value: 1..10|null + items: [{text, value: 1..10|null}] (score) | value: decimal string|null (amount), private}]}`. See „Scores (step 7)“. The full copy uses this shape (a change needs a new `FORMAT` in `backup.js`; now 3, since `score`; 1 and 2 are still read); `send.js` reads it too. The title is stored in the entry, so later question changes never touch old entries.
 - Entries from step 3 (`{gave, took, mood}`) are converted in memory by `upgradeEntry` (in `readEntries`) and rewritten only when edited. Keep it: such rows may exist in storage and must stay readable.
 - One entry per date (owner). Not enforced by storage; the UI opens the existing one. A damaged row has an unreadable date, so a new entry for that date is possible; the damaged row stays.
 - `createSaver`: every input is saved at once, one write at a time, latest wins; a failed write stays in memory (also while locked) and is retried. Delete goes through `saver.drop` first. All reads go through `readEntries` (flush + merge unsaved).
 - Failed writes: `showUnsaved()` puts `NOT_SAVED` in the sticky header (`#not-saved`, outside `main`), on every screen incl. the lock screen, until nothing is waiting in either saver (owner, 2026-12-30; it used to be below the answers, off-screen).
+- Saved sign (owner, 2026-12-30): `autosave` -> `showSaved()` puts „Запазено ✓“ in `#saved` (hangs under the sticky header, moves nothing) 600 ms after the last successful write, for 2 s. Not shown while anything is unsaved or the focused field holds refused text. It replaced „Запазено.“ below the answers.
 - „Пиша за вчера“ (owner, 2026-12-30): shown on today's entry only while neither today nor yesterday has an entry, at any hour; hidden at the first saved change or when the date is changed.
 - `keepStorage()` (`storage.persist()`) runs on every unlock and on create/change; the browser may refuse.
 - „Всички дни“ is grouped by month: `.days` holds an `h2` with a button + a `ul` per month; collapsed until tapped (owner, 2026-12-30). `openMonths` remembers the open ones until locking. „Назад“ has no arrow (owner, 2026-12-30).
@@ -33,6 +34,12 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - Type `amount` („Произволно число“): `value` is a canonical decimal STRING (`-7.5`, `isAmount`) or `null`, so size and precision have no limit; shown with a comma (`showAmount`). `parseAmount` accepts comma or dot, minus signs, groups like „12 500“. `isNumeric` = number or amount: use it instead of checking `type === 'number'`.
 - `amountField`: while the text is not a number the value goes back to what it was before the edit (never loses a stored number) and „Напиши само число“ is shown; for an unfinished text („-“, „12 5“) only on blur. „+/−“ exists because decimal phone keyboards may lack a minus.
 - Date row: weekday + native date input + „Смени“; both use `showPicker()` (click default prevented so it opens once). `#today` is hidden on the entry screen only.
+
+## Scores (step 7)
+- `score` („Оценка (може и на няколко неща)“) replaced `number` and `list`. `value` = the big score, chosen by the owner, never computed; `items` = optional things. Either one makes it answered. `hasNumber` = there is a number to show (a score with only things has none): use it before reading `value`.
+- `number` and `list` exist ONLY in old stored rows and old copies. `upgradeEntry` / `upgradeQuestion` turn them into `score` in memory (lossless) on every read, in `readEntries` and `readBackup`, so no other code sees them and all days look the same (owner, 2026-12-30). A row is rewritten only when edited. Never remove the upgrade or their `VALUES`.
+- Things: no row until „+ Добави нещо с оценка“. Each question is a box (`.answers section`, `--box`, `--edge`).
+- Chart: an answer with only private things sets `private` on its group, so `exportOf` still hides a title it could reveal.
 
 ## Chart (step 6, `docs/chart.js`)
 - `chartsOf(entries, questions)`: one chart per numeric question; grouped by id + type (rename keeps the chart), then merged by title + type. Two CURRENT questions merge only when their current titles are equal. A day may hold two numbers of one chart (rename after answering): both are drawn.
@@ -48,7 +55,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - Same id + changed title = renamed. The type cannot be changed (remove and add; owner approved).
 - Titles are saved while typing through `questionSaver` (same `createSaver`). While the field is blank the previous title is kept and it is restored on blur. Text typed in „Нов въпрос“ is added automatically on leaving the screen and on locking (`onLeave = addQuestion`; owner, 2026-12-30); „Добави въпроса“ is for adding several in a row.
 - A new type needs: `newAnswer`, `isAnswered`, `TYPES`, a template `answer-<type>` and its branch in `answerSection`, a radio in the template `questions`.
-- List with scores (3б): `items` holds only rows with text or a score (`isFilled`); `listRows` keeps the blank rows on screen only, so an emptied row disappears on the next opening. „Махни“ per row (owner, 2026-12-30) asks only if the row is filled (dialog `remove-row`). No limit on rows.
+- Things with scores (3б, 7): `items` holds only rows with text or a score (`isFilled`); `listRows` keeps the blank rows on screen only, so an emptied row disappears on the next opening. „Махни“ per row (owner, 2026-12-30) asks only if the row is filled (dialog `remove-row`). No limit on rows.
 
 ## Questions in a past day (step 3г)
 - Past = `entry.date < today()` (also an unsaved „Пиша за вчера“ day). Only there: „Добави въпрос към този ден“ (current questions not in the day by title + type, or a new one-off) and „Махни въпроса“ under each answer (dialog `drop-answer` only if answered). The permanent list is never touched. `missingFrom` / `addQuestionTo` in `draft.js`; a one-off question has a random id that exists only in that entry.
@@ -62,7 +69,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - Results are appended in ~30 ms slices (`round` cancels a stale run): with 5 years of invented entries one letter froze the page for 10 s when rendered at once. `.found li` uses `content-visibility: auto`.
 
 ## Full copy and restore (step 5, `docs/backup.js`)
-- File: plain JSON `{app: 'dnevnik', format: 2, created, damaged, questions, entries}`, incl. private answers, never the lock. Raise `FORMAT` if the shape changes; a newer format is refused. `questions: null` = unreadable on the phone. `readBackup` throws `BackupError` for a foreign/broken file and counts invalid entries/questions.
+- File: plain JSON `{app: 'dnevnik', format: 3, created, damaged, questions, entries}`, incl. private answers, never the lock. Raise `FORMAT` if the shape changes; a newer format is refused. `questions: null` = unreadable on the phone. `readBackup` throws `BackupError` for a foreign/broken file and counts invalid entries/questions.
 - `compare(backup, phone)` -> `{missing, different, questions, untouched}`. Same day = same date; equal = same ANSWERED content (blank questions ignored). `planRestore` gives exactly what is written. Missing days always get a NEW id (the old id may be on another date in the phone); a replaced day keeps the phone's id. Nothing is ever removed from the entries.
 - Questions are matched by id, then by title (same type). `questions: null` in the diff = the copy brings nothing new (extra questions only in the phone do not count). `untouched` (questions never changed) = the copy's order and versions win by default.
 - `vault.restore`: everything sealed first, then ONE transaction. Refused while something is unsaved.
@@ -105,7 +112,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 `.gitignore` blocks `*.txt`, `*.csv`, `*.zip`, `*.json` (except package files), `dnevnik-*`, `*дневник*`, `backups/`, `exports/`. Exported files and backups are named `dnevnik-*`.
 
 ## Limits
-PIN is digits only. „Число от 1 до 10“ and list scores are 1..10 (owner); `amount` has no limit (only drawing stops at 1e300). A question without text is not stored (owner approved). No limit on the number or length of questions. `ITERATIONS` = 1,000,000 (delay per attempt). No limit on attempts, lengths or entries.
+PIN is digits only. Scores (big and per thing) are 1..10 (owner); `amount` has no limit (only drawing stops at 1e300). A question without text is not stored (owner approved). No limit on the number or length of questions. `ITERATIONS` = 1,000,000 (delay per attempt). No limit on attempts, lengths or entries.
 
 ## In-app guide
 „Ръководство“ is its own screen (template `guide` in `index.html`), opened from „Настройки“.

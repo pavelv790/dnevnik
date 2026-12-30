@@ -8,7 +8,7 @@ import { DEFAULT_QUESTIONS, newEntry } from '../docs/draft.js'
 import * as vault from '../docs/vault.js'
 
 // Всичко тук е измислено
-const LIST = { id: 'list', title: 'Какво правих?', type: 'list' }
+const LIST = { id: 'list', title: 'Какво правих?', type: 'score' }
 const QUESTIONS = [...DEFAULT_QUESTIONS, LIST]
 function entryOf(date, said, isPrivate = false) {
   const entry = newEntry(date, QUESTIONS)
@@ -46,14 +46,14 @@ test('произволното число минава през копието; 
     bad.answers[0].value = value
     assert.equal(roundTrip(phoneOf([bad])).badEntries, 1, String(value))
   }
-  const old = makeBackup(phoneOf([entryOf('2026-12-27', 'Иван')])).replace('"format": 2', '"format": 1')
+  const old = makeBackup(phoneOf([entryOf('2026-12-27', 'Иван')])).replace('"format": 3', '"format": 1')
   assert.equal(readBackup(old).entries.length, 1)
 })
 
 test('чужд, развален или прекъснат файл се отказва', () => {
   const whole = makeBackup({ entries: [entryOf('2026-12-27', 'Иван')], questions: QUESTIONS })
   for (const text of ['', 'здравей', 'null', '[]', '{}', '{"entries":[]}', whole.slice(0, -20),
-    whole.replace('"format": 2', '"format": 3'), whole.replace('"app": "dnevnik"', '"app": "друго"')]) {
+    whole.replace('"format": 3', '"format": 4'), whole.replace('"app": "dnevnik"', '"app": "друго"')]) {
     assert.throws(() => readBackup(text), BackupError, text.slice(0, 20))
   }
   assert.equal(readBackup(`\uFEFF${whole}`).entries.length, 1)
@@ -181,4 +181,30 @@ test('записването е всичко или нищо и пази зак�
   assert.equal(await vault.loadCopyDate(session), '2026-12-30')
   await vault.wipeDiary()
   await assert.rejects(vault.restore(session, { entries: [added], questions: null }), vault.DiaryChangedError)
+})
+
+test('копие отпреди сливането: чете се, а същите отговори не са разлика', () => {
+  const answer = (id, title, type, rest) => ({ question: id, title, type, ...rest, private: false })
+  const items = [{ text: 'Гора', value: 9 }]
+  const day = (...answers) => ({ id: 'd', date: '2026-12-27', answers })
+  const before = day(answer('m', 'Как съм?', 'number', { value: 7 }), answer('l', 'Неща?', 'list', { items }))
+  const after = day(answer('m', 'Как съм?', 'score', { value: 7, items: [] }), answer('l', 'Неща?', 'score', { value: null, items }))
+  const file = JSON.stringify({ app: 'dnevnik', format: 2, created: '2026-12-27T20:00:00.000Z', damaged: 0, entries: [before],
+    questions: [{ id: 'm', title: 'Как съм?', type: 'number' }, { id: 'l', title: 'Неща?', type: 'list', private: true }] })
+  const backup = readBackup(file)
+  assert.deepEqual([backup.entries, backup.badEntries, backup.badQuestions], [[after], 0, 0])
+  const questions = [{ id: 'm', title: 'Как съм?', type: 'score' }, { id: 'l', title: 'Неща?', type: 'score', private: true }]
+  assert.deepEqual(backup.questions, questions)
+  assert.ok(isNothingNew(compare(backup, phoneOf([after], questions))))
+  // Истинските разлики се виждат: друго число, друго нещо или добавена голяма оценка
+  for (const change of [(e) => { e.answers[0].value = 6 }, (e) => { e.answers[1].items[0].value = 8 }, (e) => { e.answers[1].value = 5 }]) {
+    const other = structuredClone(after)
+    change(other)
+    assert.equal(compare(backup, phoneOf([other], questions)).different.length, 1)
+  }
+  const both = day(answer('m', 'Как съм?', 'score', { value: 7, items }))
+  assert.deepEqual(roundTrip(phoneOf([both], questions)).entries, [both])
+  for (const bad of [{ value: 11, items: [] }, { value: 7 }, { value: 7, items: [{ text: 1, value: 2 }] }]) {
+    assert.equal(roundTrip(phoneOf([day(answer('m', 'Как съм?', 'score', bad))])).badEntries, 1)
+  }
 })

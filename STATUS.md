@@ -50,8 +50,16 @@ Last updated: 2026-12-30.
 - Checked on the computer with invented data (375 and 320 px, light and dark, offline; copy, restore and sending re-checked with the new type). NOT checked: the phone (calendar, number keyboard, real downloads).
 - Waiting: upload by the owner (VS Code), phone check of „Версия 11“: calendar opens from the date and „Смени“; number keyboard, comma and „+/−“; chart; picture and file in „Изтегляния“; a new full copy (old versions of the app cannot read it). No deleting of real entries.
 
+## Step 7 (2026-12-30), „Версия 12“: DONE, committed with the owner's „да“; waiting: upload by the owner, phone check
+- Owner approved: merge „Число от 1 до 10“ + „Списък с оценки“ into one type „Оценка (може и на няколко неща)“; examples under the three type names; each question in its own box. Full text: `SPEC.md`, „Един вид за оценките и отделни кутии“. Do not re-ask.
+- Owner (2026-12-30, after the first build): scores must look and work the same in ALL days, old ones too. DONE: old answers are converted when read.
+- Saved sign „Запазено ✓“ under the header buttons (owner chose the header): DONE, checked on the computer (375 and 320 px, also with a failed write). Phone check: visible with the keyboard open.
+- Copy file is now `format: 3`. Checked on the computer with invented old-type data (375 and 320 px, light and dark, offline): old days, today converted, one-off question, chart, search, text file, new copy, restore from an old-format copy. Claude's own choices are in `SPEC.md`.
+- NOT checked: the phone. Phone check of „Версия 12“: his own questions became „Оценка“, old days open with their answers, add a thing with a score, boxes, chart continues, a new full copy. No deleting of real entries.
+- The phone check result of „Версия 11“ was NOT received (the owner's message ended empty). Do not mark it as confirmed.
+
 ## Next
-- The approved plan is finished. Later ideas (not planned, `SPEC.md` section 3): short weekly review, link with `Ментор`.
+- The approved plan (incl. step 7) is finished. Later ideas (not planned, `SPEC.md` section 3): short weekly review, link with `Ментор`.
 
 ## Facts to remember
 - Phone: Samsung. Bulgarian dictation via Google voice typing works only online.

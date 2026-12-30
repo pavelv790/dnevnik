@@ -4,7 +4,7 @@ import { DEFAULT_QUESTIONS, newEntry } from '../docs/draft.js'
 import { exposedIn, FORMATS, inPeriod, lastWeek, makeFile, privateIn, selectDays } from '../docs/send.js'
 
 // Всичко тук е измислено
-const QUESTIONS = [...DEFAULT_QUESTIONS, { id: 'list', title: 'Какво правих?', type: 'list' }]
+const QUESTIONS = [...DEFAULT_QUESTIONS, { id: 'list', title: 'Какво правих?', type: 'score' }]
 function entryOf(date, { gave = '', took = '', hidden = false, mood = null, items = [] }) {
   const entry = newEntry(date, QUESTIONS)
   entry.answers[0].text = gave
@@ -58,13 +58,13 @@ test('влиза само отбелязаното „Само за мен“ и
 test('произволното число излиза със запетая', () => {
   const entry = newEntry('2026-12-21', [{ id: 'kg', title: 'Тегло?', type: 'amount' }])
   entry.answers[0].value = '-7.5'
-  assert.deepEqual(selectDays([entry])[0].answers, [{ title: 'Тегло?', isList: false, lines: ['-7,5'] }])
+  assert.deepEqual(selectDays([entry])[0].answers, [{ title: 'Тегло?', items: [], lines: ['-7,5'] }])
 })
 
 test('празните въпроси не влизат; ден без отговори също', () => {
   const days = selectDays([entryOf('2026-12-20', {}), entryOf('2026-12-21', { mood: 5 })])
   assert.deepEqual(days, [{
-    date: '2026-12-21', answers: [{ title: 'Настроение от 1 до 10?', isList: false, lines: ['5'] }],
+    date: '2026-12-21', answers: [{ title: 'Настроение от 1 до 10?', items: [], lines: ['5'] }],
   }])
 })
 
@@ -94,4 +94,14 @@ test('името на файла е от дните в него', () => {
   assert.equal(nameOf(ENTRIES, 'word'), 'dnevnik-2026-12-23-do-2026-12-31.docx')
   assert.equal(nameOf(ENTRIES.slice(0, 1), 'html'), 'dnevnik-2026-12-30.html')
   assert.equal(nameOf(ENTRIES.slice(0, 1), 'text'), 'dnevnik-2026-12-30.txt')
+})
+
+test('оценка с неща: първо голямата оценка, после нещата; личната я няма изцяло', async () => {
+  const answer = (rest) => ({ question: 'm', title: 'Настроение?', type: 'score', value: 7, items: [{ text: 'разходка', value: 8 }], private: false, ...rest })
+  const { text, html, word } = await contents(selectDays([{ date: '2026-12-30', answers: [answer(), answer({ title: 'Неща?', value: null })] }]))
+  assert.ok(text.includes('Настроение?\n7\n- разходка · 8'))
+  assert.ok(text.includes('Неща?\n- разходка · 8'))
+  assert.ok(html.includes('<p>7</p>\n<ul><li>разходка · 8</li></ul>'))
+  assert.ok(word.indexOf('>7<') < word.indexOf('• разходка · 8'))
+  assert.deepEqual(selectDays([{ date: '2026-12-30', answers: [answer({ private: true })] }]), [])
 })
