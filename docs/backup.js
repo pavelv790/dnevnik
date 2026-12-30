@@ -1,6 +1,8 @@
 // Пълно копие: какво има във файла, как се проверява и какво би променило възстановяването.
 // Тук нищо не се записва; записва само vault.restore.
-import { dotted, isAmount, isAnswered, isFilled, makePrivate, today, upgradeEntry, upgradeQuestion } from './draft.js'
+import {
+  DEFAULT_QUESTIONS, dotted, isAmount, isAnswered, isFilled, isRecord, makePrivate, today, upgradeEntry, upgradeQuestion,
+} from './draft.js'
 
 // 2: „произволно число“; 3: „оценка“ вместо „число от 1 до 10“ и „списък с оценки“. По-старите се четат.
 const FORMAT = 3
@@ -11,6 +13,11 @@ export class BackupError extends Error {}
 export function fileName(prefix = 'Backup дневник', now = new Date()) {
   return `${prefix} ${dotted(today(now))}.json`
 }
+
+// Няма записи, а въпросите са първоначалните (или ги няма): файлът не би пазил нищо
+export const hasNothing = ({ entries, questions }) => !entries.length && (!questions.length
+  || (questions.length === DEFAULT_QUESTIONS.length && questions.every((question, index) =>
+    question.type === DEFAULT_QUESTIONS[index].type && sameQuestion(question, DEFAULT_QUESTIONS[index]))))
 
 // questions: null = не могат да се прочетат и ги няма в копието
 export const makeBackup = ({ entries, questions, damaged = 0 }, now = new Date()) => JSON.stringify({
@@ -63,13 +70,15 @@ export function readBackup(text) {
     throw new BackupError('Това резервно копие е от по-нова версия на дневника. Затвори дневника, отвори го пак и опитай отново.')
   }
   const listed = Array.isArray(data.questions) ? data.questions : []
-  const entries = data.entries.filter(isEntry).map(upgradeEntry)
+  const readable = data.entries.filter(isEntry).map(upgradeEntry)
+  // По-старите копия може да носят и дни без нито един отговор; те не са записи
+  const entries = readable.filter(isRecord)
   const questions = listed.filter(isQuestion).map(upgradeQuestion)
   return {
     created: Number.isNaN(Date.parse(data.created)) ? null : new Date(data.created),
     entries,
     questions,
-    badEntries: data.entries.length - entries.length,
+    badEntries: data.entries.length - readable.length,
     badQuestions: listed.length - questions.length + (data.questions === null || Array.isArray(data.questions) ? 0 : 1),
   }
 }
@@ -114,7 +123,7 @@ function compareQuestions(phone, copy, untouched) {
     : [...phone.map(row), ...fromCopy.filter((other) => !other.phone)]
 }
 
-// phone: { entries, questions, untouched } (untouched = въпросите никога не са сменяни)
+// phone: { entries, blank, questions, untouched } (blank = дните без нито един отговор, untouched = въпросите никога не са сменяни)
 export function compare(backup, phone) {
   const missing = []
   const different = []
@@ -170,14 +179,16 @@ export function planRestore(diff, choice, phone, day = today()) {
     if (shape(list) !== shape(phone.questions)) questions = list
   }
 
-  // Въпрос, станал „винаги лично“, важи и за днешния запис, както в екрана „Въпроси“
+  // Въпрос, станал „винаги лично“, важи и за днешния запис, и за дните без отговор, както в екрана „Въпроси“
   const stored = phone.entries.find(({ date }) => date === day)
   const current = entries.find(({ date }) => date === day) ?? (stored && structuredClone(stored))
-  if (questions && current) {
+  if (questions) {
     const turned = questions.filter((question) => question.private
       && !phone.questions.some((old) => old.id === question.id && old.private))
-    const touched = turned.filter(({ id }) => makePrivate(current, id)).length > 0
-    if (touched && !entries.includes(current)) entries.push(current)
+    for (const entry of [...(current ? [current] : []), ...structuredClone(phone.blank)]) {
+      const touched = turned.filter(({ id }) => makePrivate(entry, id)).length > 0
+      if (touched && !entries.includes(entry)) entries.push(entry)
+    }
   }
   return { entries, questions, added: added.length, changed: changed.length }
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  addQuestionTo, applyQuestions, createSaver, dayBefore, DEFAULT_QUESTIONS, isEmpty, isFilled, isUnfinished, makePrivate, missingFrom,
+  addQuestionTo, applyQuestions, createSaver, dayBefore, DEFAULT_QUESTIONS, isEmpty, isFilled, isListed, kindMark, isRecord, isUnfinished, makePrivate, missingFrom,
   newEntry as entryWith, parseAmount, today, upgradeEntry, upgradeQuestion,
 } from '../docs/draft.js'
 
@@ -250,4 +250,34 @@ test('оценка: стига голямата оценка или само е�
   assert.ok(isEmpty(entry))
   assert.ok(!isEmpty(answered(entry, 0, { value: 1 })))
   assert.ok(!isEmpty(answered(entry, 0, { items: [{ text: 'кафе', value: null }] })))
+})
+
+test('има отговор = има запис; отметка или изтрит текст не са', () => {
+  const entry = newEntry('2026-12-30')
+  assert.ok(!isRecord(entry))
+  const ticked = answered(entry, 0, { private: true })
+  assert.ok(!isRecord(ticked))
+  assert.ok(!isEmpty(ticked), 'отметката пак се помни')
+  assert.ok(isRecord(typed(ticked, 'а')))
+  assert.ok(!isRecord(typed(ticked, '')))
+  assert.ok(isRecord(answered(entry, 2, { value: 7 })))
+  assert.ok(!isRecord({ ...entry, answers: [] }))
+})
+
+test('само интервали не са отговор', () => {
+  const entry = newEntry('2026-12-30')
+  assert.ok(!isRecord(typed(entry, ' \n ')))
+  assert.ok(isRecord(typed(entry, ' а ')))
+  assert.ok(!isFilled({ text: '  ', value: null }))
+  assert.ok(isFilled({ text: '  ', value: 3 }))
+  assert.ok(!isRecord(answered(entry, 2, { items: [{ text: ' ', value: null }] })))
+})
+
+test('еднакъв въпрос: същият текст и вид, без значение главни и малки букви', () => {
+  const [{ title, type }] = DEFAULT_QUESTIONS
+  assert.ok(isListed(DEFAULT_QUESTIONS, { title: ` ${title.toUpperCase()}  `, type }))
+  assert.ok(!isListed(DEFAULT_QUESTIONS, { title, type: 'score' }))
+  assert.ok(!isListed(DEFAULT_QUESTIONS, { title: 'Друг?', type }))
+  const twins = [{ title: 'Настроение?', type: 'text' }, { title: 'настроение?', type: 'score' }, { title: 'Друг?', type: 'text' }]
+  assert.deepEqual(twins.map((question) => kindMark(question, twins)), [' (текст)', ' (оценка)', ''])
 })

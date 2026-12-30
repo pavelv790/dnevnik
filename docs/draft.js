@@ -68,6 +68,17 @@ export const numberText = ({ type, value }) => (type === 'amount' ? showAmount(v
 
 export const cleanTitle = (title) => title.trim().replace(/\s+/g, ' ')
 
+// Същият въпрос вече е в списъка: същият текст (без значение главни и малки букви) и същият вид
+export const isListed = (questions, { title, type }) => {
+  const plain = (text) => cleanTitle(text).toLocaleLowerCase('bg')
+  return questions.some((question) => question.type === type && plain(question.title) === plain(title))
+}
+
+// Видът в скоби, само ако друг въпрос в списъка е със същия текст; иначе двата не се различават
+const KINDS = { text: 'текст', score: 'оценка', amount: 'число' }
+export const kindMark = ({ title, type }, questions) =>
+  (questions.some((other) => other.type !== type && isListed([other], { title, type: other.type })) ? ` (${KINDS[type]})` : '')
+
 // Записът носи и текста на въпроса: по-късна смяна на въпросите не го засяга
 const newAnswer = ({ id, title, type, private: always }, isPrivate = Boolean(always)) => ({
   question: id,
@@ -94,15 +105,19 @@ export function addQuestionTo({ answers }, question) {
   return answer
 }
 
-// Нещо с оценка: ред, в който има поне едно от двете
-export const isFilled = ({ text, value }) => text !== '' || value !== null
+// Нещо с оценка: ред, в който има поне едно от двете. Само интервали не са написано.
+export const isFilled = ({ text, value }) => text.trim() !== '' || value !== null
 
 export const isAnswered = (answer) => {
-  if (answer.type === 'text') return answer.text !== ''
-  return hasNumber(answer) || Boolean(answer.items?.length)
+  if (answer.type === 'text') return answer.text.trim() !== ''
+  return hasNumber(answer) || Boolean(answer.items?.some(isFilled))
 }
 
-// Празен нов запис не се записва: ден без запис просто го няма.
+// Има отговор = има запис. Ден без нито един отговор се помни (отметки, добавени въпроси),
+// но не е запис: не се вижда и не се брои никъде.
+export const isRecord = ({ answers }) => answers.some(isAnswered)
+
+// Недокоснат нов ден: няма какво да се помни.
 // Ключе „Лично“, което идва от въпроса, не е нещо написано; сменено на ръка е.
 export const isEmpty = ({ answers }, questions = []) => {
   const always = new Set(questions.filter((question) => question.private).map(({ id }) => id))

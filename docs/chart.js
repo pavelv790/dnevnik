@@ -1,5 +1,5 @@
 // Графика: кои числа са в една графика, кое излиза във файл и как се чертае. Тук нищо не се записва.
-import { dotted, hasNumber, isAnswered, isNumeric, numberText, shortDay } from './draft.js'
+import { dotted, hasNumber, isAnswered, isNumeric, kindMark, numberText, shortDay } from './draft.js'
 import { escaped } from './send.js'
 
 // Поредният номер на деня, без часове и смяна на часа
@@ -84,18 +84,22 @@ export const pointsIn = ({ points }, period) =>
 
 // ЕДИНСТВЕНОТО място, което решава кои числа излизат от дневника. Картинката и файлът се правят само
 // от резултата. Без „Лично“ във файла няма следа от тях, нито от текста на такъв въпрос.
-export const exportOf = (charts, period, withPrivate = false) => charts.map((chart) => {
-  const points = pointsIn(chart, period).filter((point) => withPrivate || !point.private)
-  const hidesTitle = !withPrivate && (chart.private || chart.points.some((point) => point.private))
-    && !points.some(({ title }) => title === chart.title)
-  const mine = points.some((point) => point.private)
-  return {
-    title: `${hidesTitle ? points.at(-1)?.title : chart.title}${mine ? ' (с лични числа)' : ''}`,
-    type: chart.type,
+// only: кои от графиките влизат във файла. Видът се пише до еднакъв текст само ако и другата графика
+// може да излезе в този вид: иначе самият надпис би издал, че има още един, личен въпрос.
+export function exportOf(charts, period, withPrivate = false, only = charts) {
+  const ready = charts.map((chart) => {
+    const points = pointsIn(chart, period).filter((point) => withPrivate || !point.private)
+    const hidesTitle = !withPrivate && (chart.private || chart.points.some((point) => point.private))
+      && !points.some(({ title }) => title === chart.title)
+    return { chart, points, type: chart.type, title: hidesTitle ? points.at(-1)?.title : chart.title }
+  }).filter(({ points }) => points.length)
+  return ready.filter(({ chart }) => only.includes(chart)).map(({ points, type, title }) => ({
+    title: `${title}${kindMark({ title, type }, ready)}${points.some((point) => point.private) ? ' (с лични числа)' : ''}`,
+    type,
     period,
     points,
-  }
-}).filter(({ points }) => points.length)
+  }))
+}
 
 // Толкова големи числа компютърът не може да начертае; в записа остават непокътнати
 const isDrawable = ({ value }) => Math.abs(value) <= 1e300

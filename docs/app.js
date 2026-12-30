@@ -1,5 +1,5 @@
 import {
-  BackupError, compare, copyReminder, fileName, isNothingNew, makeBackup, newChoice, planRestore, readBackup, versionOf,
+  BackupError, compare, copyReminder, fileName, hasNothing, isNothingNew, makeBackup, newChoice, planRestore, readBackup, versionOf,
 } from './backup.js'
 import {
   chartFileName, chartsOf, exportOf, layout, monthPeriod, pointsIn, stepMonth, stepYear, tooBig, toPage, toPicture, toSvg,
@@ -7,8 +7,8 @@ import {
 } from './chart.js'
 import {
   addQuestionTo, applyQuestions, asDate, cleanTitle, createSaver, dayBefore, dayName, DEFAULT_QUESTIONS, hasNumber, isAnswered,
-  isEmpty, isFilled, isUnfinished, makePrivate, missingFrom, newEntry, numberText, numericDate, parseAmount, shortDay,
-  showAmount, today, upgradeEntry, upgradeQuestion,
+  isEmpty, isFilled, isListed, isRecord, isUnfinished, kindMark, makePrivate, missingFrom, newEntry, numberText, numericDate,
+  parseAmount, shortDay, showAmount, today, upgradeEntry, upgradeQuestion,
 } from './draft.js'
 import { RELEASE } from './release.js'
 import { findInEntry, searchPattern } from './search.js'
@@ -28,6 +28,7 @@ let locksOnLeave = false
 let screen = 0 // расте при всяка смяна на екрана
 let openSession = null // отключеният дневник на екрана; null = заключено
 let settingsBack = null // къде връща „Назад“ от „Настройки“: последният отворен ден или списъкът
+let backupBack = null // къде връща „Назад“ от резервното копие; null = в „Настройки“
 // Започнатото възстановяване: { file, choice, safety, atSafety }. Чака и при заключване, затова пази
 // само файла и избора, без текст от записите.
 let restoring = null
@@ -118,6 +119,7 @@ function show(name, { lockOnLeave = true, session = null } = {}) {
   onLeave = null
   if (!session) {
     settingsBack = null
+    backupBack = null
     openMonths.clear()
     searched = ''
   } else if (!name.startsWith('restore')) restoring = null
@@ -264,6 +266,9 @@ function showForgot() {
   } else {
     answerForm.remove()
   }
+  wipeForm.elements.confirm.addEventListener('input', (event) => {
+    wipeForm.querySelector('button').disabled = !isConfirmed(event.target.value)
+  })
   onSubmit(wipeForm, async () => {
     if (!isConfirmed(wipeForm.elements.confirm.value)) {
       throw new InputError('Нищо не е изтрито. Напиши думата ИЗТРИЙ, за да потвърдиш.')
@@ -409,8 +414,11 @@ async function readEntries(session) {
   const [unsaved] = questionSaver.unsaved()
   const byId = new Map(entries.map((entry) => [entry.id, entry]))
   for (const entry of saver.unsaved()) byId.set(entry.id, entry)
+  const days = [...byId.values()].map(upgradeEntry)
   return {
-    entries: [...byId.values()].map(upgradeEntry),
+    entries: days.filter(isRecord),
+    // Дните без нито един отговор: помнят се, но не са записи и не се броят никъде
+    blank: days.filter((entry) => !isRecord(entry)),
     damaged,
     questions: unsaved?.questions ?? stored.questions?.map(upgradeQuestion) ?? structuredClone(DEFAULT_QUESTIONS),
     questionsDamaged: stored.damaged && !unsaved,
@@ -469,7 +477,6 @@ function showDiary(session, notice = '') {
       }
       list.appendChild(document.createElement('li')).append(dayButton(entry))
     }
-    onAction('today', () => openDay(session, today()))
     const chart = main.querySelector('[data-action="chart"]')
     chart.hidden = !entries.length
     chart.addEventListener('click', () => showChart(session))
@@ -563,7 +570,7 @@ function showChart(session) {
       dates: () => ({ from: from.value, to: to.value }),
       all: () => null,
     })[kind]()
-    const exported = (list) => (datesProblem() ? [] : exportOf(list, periodNow(), withPrivate.checked))
+    const exported = (list) => (datesProblem() ? [] : exportOf(charts, periodNow(), withPrivate.checked, list))
     const canDraw = (list) => list.some((item) => layout(item, 420))
 
     function showExport() {
@@ -586,7 +593,7 @@ function showChart(session) {
       const problem = datesProblem()
       const points = problem ? [] : pointsIn(current, periodNow())
       const chart = layout({ type: current.type, points, period: periodNow() }, plot.clientWidth)
-      text('title', current.title)
+      text('title', current.title + kindMark(current, charts))
       text('point', chart ? 'Докосни графиката, за да видиш деня и числото.' : '')
       text('big', tooBig(points))
       plot.replaceChildren()
@@ -628,7 +635,7 @@ function showChart(session) {
     part('which').append(...charts.map((chart) => {
       const button = document.createElement('button')
       button.type = 'button'
-      button.textContent = chart.title
+      button.textContent = chart.title + kindMark(chart, charts)
       button.addEventListener('click', change(() => { current = chart }))
       return button
     }))
@@ -777,6 +784,8 @@ async function deleteAll(session, count) {
   const dialog = main.querySelector('dialog')
   dialog.querySelector('[data-part="count"]').textContent =
     count === 1 ? 'Ще се изтрие 1 запис.' : `Ще се изтрият ${count} записа.`
+  dialog.querySelector('[data-part="final"]').textContent =
+    count === 1 ? 'Не може да се върне.' : 'Не могат да се върнат.'
   const yes = dialog.querySelector('[value="yes"]')
   dialog.querySelector('input').addEventListener('input', (event) => {
     yes.disabled = !isConfirmed(event.target.value)
@@ -805,7 +814,10 @@ function showSettings(session, notice = '') {
   onAction('back', () => settingsBack())
   onAction('questions', () => showQuestions(session))
   onAction('change', () => showLockForm('change', undefined, session))
-  onAction('backup', () => showBackup(session))
+  onAction('backup', () => {
+    backupBack = null
+    showBackup(session)
+  })
   onAction('send', () => showSend(session))
   onAction('guide', () => showGuide(session))
 }
@@ -838,7 +850,7 @@ function showBackup(session, notice = '') {
   return withEntries(session, (data) => {
     show('backup', { session })
     settingsBack ??= () => openDay(session, today())
-    onAction('back', () => showSettings(session))
+    onAction('back', () => (backupBack ? backupBack() : showSettings(session)))
     const error = main.querySelector('.error')
     error.textContent = problemsIn(data)
     main.querySelector('.notice').textContent = notice
@@ -848,6 +860,10 @@ function showBackup(session, notice = '') {
       : 'Още няма резервно копие.')
     showLast(data.lastCopy)
     onAction('copy', async () => {
+      if (hasNothing(data)) {
+        main.querySelector('.notice').textContent = 'Още няма какво да се запази.'
+        return scrollTo(0, 0)
+      }
       const from = screen
       if (await ask('copy-warning') !== 'yes' || from !== screen) return
       try {
@@ -856,9 +872,11 @@ function showBackup(session, notice = '') {
         if (from !== screen) return
         download(backupFile(name, latest))
         main.querySelector('.notice').textContent =
-          `В резервното копие има ${countOf(latest.entries.length, 'запис', 'записа')}. Файлът е ${name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“) и го прехвърли на компютъра. ${NOT_THERE}`
+          `${latest.entries.length ? `В резервното копие има ${countOf(latest.entries.length, 'запис', 'записа')}` : 'Няма записи, запазени са само въпросите ти'}. Файлът е ${name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“) и го прехвърли на компютъра. ${NOT_THERE}`
         error.textContent = NOT_IN_COPY(latest)
         scrollTo(0, 0)
+        // Копие без нито един запис не пази нищо написано: напомнянето остава
+        if (!latest.entries.length) return
         await vault.saveCopyDate(session, today())
         if (from === screen) showLast(today())
       } catch (problem) {
@@ -905,10 +923,7 @@ function saidPart(answer) {
 }
 
 // Какво пише в един запис
-function contentOf(entry) {
-  const answers = entry.answers.filter(isAnswered)
-  return answers.length ? answers.map(saidPart) : ['Празен запис.']
-}
+const contentOf = (entry) => entry.answers.filter(isAnswered).map(saidPart)
 
 const titleOf = (question) => question.title + (question.private ? ' (винаги „Лично“)' : '')
 
@@ -1298,15 +1313,17 @@ function showGuide(session) {
 
 function openDay(session, date, notice = '') {
   return withEntries(session, (data) => {
-    const { entries, questions } = data
-    const found = entries.find((entry) => entry.date === date)
-    let entry = found ?? newEntry(date, questions)
+    const { entries, blank, questions } = data
+    const isThis = (entry) => entry.date === date
+    const found = entries.find(isThis)
+    const kept = found ?? blank.find(isThis)
+    let entry = kept ?? newEntry(date, questions)
     // Смяната на въпросите важи веднага, но само за днес; старите дни пазят своите
-    if (found && date === today()) entry = applyQuestions(found, questions)
+    if (kept && date === today()) entry = applyQuestions(kept, questions)
     // Вчера и днес са празни: може би пишеш след полунощ за вчера
-    const offerYesterday = !found && date === today()
+    const offerYesterday = date === today()
       && !entries.some((other) => other.date === dayBefore(date))
-    showEntry(session, entry, { stored: Boolean(found), offerYesterday, questions, notice, warning: problemsIn(data),
+    showEntry(session, entry, { kept: Boolean(kept), offerYesterday, questions, notice, warning: problemsIn(data),
       damaged: data.damaged,
       reminder: date === today() ? copyReminder(data.lastCopy, entries.length + data.damaged.length > 0) : null })
   })
@@ -1324,7 +1341,7 @@ function showSaved() {
   savedTimer = setTimeout(() => {
     // Полето, в което се пише, още има нещо неприето: „Напиши само число“ или въпрос без текст
     const refused = document.activeElement?.closest('section, li')
-      ?.querySelector('.warn:not(:empty), [data-part="blank"]:not([hidden])')
+      ?.querySelector('.warn:not(:empty), [data-part="blank"]:not([hidden]), [data-part="same"]:not([hidden])')
     if (refused || saver.unsaved().length || questionSaver.unsaved().length) return
     savedSign.textContent = 'Запазено ✓'
     savedTimer = setTimeout(hideSaved, 2000)
@@ -1360,7 +1377,7 @@ const TYPES = { text: 'текст', score: 'оценка (може и на ня�
 
 function showQuestions(session) {
   return withEntries(session, (data) => {
-    const { entries, questions } = data
+    const { entries, blank: blankDays, questions } = data
     show('questions', { session })
     const warning = problemsIn(data)
     main.querySelector('.error').textContent = warning
@@ -1371,22 +1388,27 @@ function showQuestions(session) {
       const item = copyOf('question-item').firstElementChild
       const field = item.querySelector('textarea')
       const blank = item.querySelector('[data-part="blank"]')
+      const same = item.querySelector('[data-part="same"]')
       const button = (name) => item.querySelector(`[data-action="${name}"]`)
       item.querySelector('[data-part="number"]').textContent = `Въпрос ${index + 1}`
       item.querySelector('[data-part="type"]').textContent = `Отговор: ${TYPES[question.type]}`
       field.value = question.title
 
-      // Докато полето е празно, остава текстът отпреди поправката
+      // Докато полето е празно или повтаря друг въпрос, остава текстът отпреди поправката
       let before = question.title
       field.addEventListener('focus', () => { before = question.title })
       field.addEventListener('input', () => {
         const title = cleanTitle(field.value)
         blank.hidden = title !== ''
-        question.title = title || before
+        const others = questions.filter((other) => other !== question)
+        const repeats = title !== before && isListed(others, { title, type: question.type })
+        same.hidden = !repeats
+        question.title = repeats ? before : title || before
         keep()
       })
       field.addEventListener('blur', () => {
         blank.hidden = true
+        same.hidden = true
         field.value = question.title
       })
 
@@ -1395,10 +1417,13 @@ function showQuestions(session) {
       always.addEventListener('change', () => {
         question.private = always.checked
         keep()
-        // Важи веднага и за днешния запис, дори да е вече попълнен. Изключването не маха нищо от него.
-        const entry = entries.find(({ date }) => date === today())
-        if (always.checked && entry && makePrivate(entry, question.id)) {
-          autosave(() => saver.put(session, entry), warning)()
+        if (!always.checked) return
+        // Важи веднага и за днешния запис, дори да е вече попълнен, и за дните без отговор.
+        // Изключването не маха нищо от тях.
+        const touched = [...entries.filter(({ date }) => date === today()), ...blankDays]
+          .filter((entry) => makePrivate(entry, question.id))
+        if (touched.length) {
+          autosave(() => Promise.all(touched.map((entry) => saver.put(session, entry))), warning)()
         }
       })
 
@@ -1435,21 +1460,33 @@ function showQuestions(session) {
 
     const form = main.querySelector('form')
     const { title: titleField, type } = form.elements
+    const typed = () => ({ title: cleanTitle(titleField.value), type: type.value })
     function addQuestion() {
-      const title = cleanTitle(titleField.value)
-      if (!title) return false
-      questions.push({ id: crypto.randomUUID(), title, type: type.value })
+      questions.push({ id: crypto.randomUUID(), ...typed() })
       form.reset()
       render()
       keep()
-      return true
     }
     onSubmit(form, async () => {
-      if (!addQuestion()) throw new InputError('Напиши въпроса.')
+      const { title } = typed()
+      if (!title) throw new InputError('Напиши въпроса.')
+      const index = questions.findIndex((question) => isListed([question], typed()))
+      if (index >= 0) {
+        list.children[index].scrollIntoView({ block: 'center' })
+        list.children[index].querySelector('[data-part="exists"]').hidden = false
+        throw new InputError('Този въпрос вече го има, със същия вид отговор. Промени текста или избери друг вид.')
+      }
+      addQuestion()
       list.lastElementChild.scrollIntoView({ block: 'center' })
     })
     // Написаното се добавя и без бутона: при излизане от екрана и при заключване
-    onLeave = addQuestion
+    form.addEventListener('input', () => {
+      for (const mark of list.querySelectorAll('[data-part="exists"]')) mark.hidden = true
+    })
+    // Въпрос, който вече е в списъка, не се добавя втори път
+    onLeave = () => {
+      if (typed().title && !isListed(questions, typed())) addQuestion()
+    }
     onAction('today', () => leave(() => openDay(session, today())))
     onAction('back', () => leave(() => showSettings(session)))
   })
@@ -1591,7 +1628,8 @@ function listRows(section, answer, keep) {
   })
 }
 
-function showEntry(session, entry, { stored, offerYesterday, questions, notice, warning, reminder, damaged }) {
+// kept: денят вече е в паметта, дори да няма отговор
+function showEntry(session, entry, { kept, offerYesterday, questions, notice, warning, reminder, damaged }) {
   show('entry', { session })
   settingsBack = () => openDay(session, entry.date)
   const days = nav.querySelector('[data-action="days"]')
@@ -1602,7 +1640,6 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
   main.querySelector('.notice').textContent = notice
   error.textContent = warning
   offerCleanup(session, { damaged }, (done) => openDay(session, entry.date, done))
-  remove.hidden = !stored
 
   // Тих ред: null = не е време, '' = още няма копие
   const reminderRow = main.querySelector('.reminder')
@@ -1610,7 +1647,10 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
   reminderRow.querySelector('p').textContent = reminder
     ? `Последното резервно копие е от ${shortDay(reminder)}`
     : 'Още няма резервно копие.'
-  reminderRow.querySelector('button').addEventListener('click', () => showBackup(session))
+  reminderRow.querySelector('button').addEventListener('click', () => {
+    backupBack = () => openDay(session, entry.date)
+    showBackup(session)
+  })
 
   const yesterday = main.querySelector('[data-action="yesterday"]')
   const from = entry.date
@@ -1641,8 +1681,13 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     for (const button of answers.querySelectorAll('[data-action="drop"]')) button.hidden = !isPast()
   }
 
+  // Без отговор денят не е запис: няма какво да се трие и вчера пак се предлага
+  const showRecord = () => {
+    remove.hidden = !isRecord(entry)
+    yesterday.hidden = !offerYesterday || isRecord(entry) || entry.date !== from
+  }
   const showDate = () => {
-    yesterday.hidden = !offerYesterday || stored || entry.date !== from
+    showRecord()
     const isToday = entry.date === today()
     days.textContent = isToday ? 'Всички дни' : 'Назад'
     setDate(fields.date, entry.date)
@@ -1654,10 +1699,9 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
 
   const save = autosave(() => saver.put(session, entry), warning)
   function keep() {
-    if (!stored && isEmpty(entry, questions)) return
-    stored = true
-    remove.hidden = false
-    yesterday.hidden = true
+    if (!kept && isEmpty(entry, questions)) return
+    kept = true
+    showRecord()
     save()
   }
 
@@ -1692,11 +1736,15 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     keep()
     section.scrollIntoView({ block: 'nearest' })
   }
-  // Връща дали е имало какво да се добави
+  // Връща защо написаното не е добавено; '' = добавено е
   function addTyped() {
-    const title = cleanTitle(titleField.value)
-    if (title) add({ id: crypto.randomUUID(), title, type: fields['extra-type'].value })
-    return title !== ''
+    const question = { title: cleanTitle(titleField.value), type: fields['extra-type'].value }
+    if (!question.title) return 'Напиши въпроса.'
+    if (isListed(entry.answers, question)) {
+      return 'Този въпрос вече го има в този ден, със същия вид отговор. Промени текста или избери друг вид.'
+    }
+    add({ id: crypto.randomUUID(), ...question })
+    return ''
   }
 
   addButton.addEventListener('click', () => {
@@ -1706,14 +1754,14 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     panel.querySelector('.mine').replaceChildren(...mine.map((question) => {
       const button = document.createElement('button')
       button.type = 'button'
-      button.textContent = titleOf(question)
+      button.textContent = titleOf(question) + kindMark(question, questions)
       button.addEventListener('click', () => add(question))
       return button
     }))
     panel.scrollIntoView({ block: 'nearest' })
   })
   const submitTyped = () => {
-    if (!addTyped()) extraError.textContent = 'Напиши въпроса.'
+    extraError.textContent = addTyped()
   }
   panel.querySelector('[data-action="add-new"]').addEventListener('click', submitTyped)
   titleField.addEventListener('keydown', (event) => {
@@ -1739,14 +1787,16 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     const date = fields.date.value
     if (!date) return showDate()
     if (date === entry.date) return
-    withEntries(session, async ({ entries }) => {
+    withEntries(session, async ({ entries, blank }) => {
       const other = entries.find((item) => item.date === date && item.id !== entry.id)
       if (other) {
-        return openDay(session, date, stored
+        return openDay(session, date, isRecord(entry)
           ? `За тази дата вече има запис и отворих него. Другият остава за ${dayName(entry.date)}`
           : '')
       }
-      if (!stored && isEmpty(entry, questions)) {
+      if (!isRecord(entry)) {
+        // Отметките и добавените въпроси остават при своя ден
+        if (kept || blank.some((item) => item.date === date)) return openDay(session, date)
         entry.date = date
         return showDate()
       }

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  BackupError, compare, copyReminder, fileName, isNothingNew, makeBackup, newChoice, planRestore, readBackup,
+  BackupError, compare, copyReminder, fileName, hasNothing, isNothingNew, makeBackup, newChoice, planRestore, readBackup,
 } from '../docs/backup.js'
 import { DEFAULT_QUESTIONS, newEntry } from '../docs/draft.js'
 import * as vault from '../docs/vault.js'
@@ -17,7 +17,7 @@ function entryOf(date, said, isPrivate = false) {
   entry.answers[3].items = [{ text: 'Гора', value: 9 }, { text: 'Без оценка', value: null }]
   return entry
 }
-const phoneOf = (entries, questions = QUESTIONS, untouched = false) => ({ entries, questions, untouched })
+const phoneOf = (entries, questions = QUESTIONS, untouched = false) => ({ entries, blank: [], questions, untouched })
 const roundTrip = (data) => readBackup(makeBackup(data))
 const plan = (diff, choice, phone, day = '2026-12-30') => planRestore(diff, choice, phone, day)
 
@@ -207,4 +207,39 @@ test('копие отпреди сливането: чете се, а същит
   for (const bad of [{ value: 11, items: [] }, { value: 7 }, { value: 7, items: [{ text: 1, value: 2 }] }]) {
     assert.equal(roundTrip(phoneOf([day(answer('m', 'Как съм?', 'score', bad))])).badEntries, 1)
   }
+})
+
+test('ден само с отметки „Лично“: копието се възстановява, а „винаги лично“ важи и за него', () => {
+  const marked = { ...newEntry('2026-12-29', QUESTIONS) }
+  marked.answers[0].private = true
+  const phone = { ...phoneOf([]), blank: [marked] }
+  const copy = entryOf('2026-12-29', 'Измислено')
+  const always = QUESTIONS.map((question) => (question.id === 'took' ? { ...question, private: true } : question))
+  const diff = compare(roundTrip({ entries: [copy], questions: always }), phone)
+  assert.equal(diff.missing.length, 1)
+  const choice = newChoice()
+  choice.versions.set(diff.questions.find(({ copy: other }) => other?.id === 'took').key, 'copy')
+  const result = plan(diff, choice, phone)
+  assert.equal(result.added, 1)
+  const row = result.entries.find(({ id }) => id === marked.id)
+  assert.deepEqual([row.answers[0].private, row.answers[1].private], [true, true])
+  assert.equal(marked.answers[1].private, false, 'данните от телефона не се пипат преди записването')
+})
+
+test('старо копие с празни дни: те не са записи и не са повредени', () => {
+  const blank = newEntry('2026-12-28', QUESTIONS)
+  blank.answers[0].private = true
+  const backup = roundTrip({ entries: [blank, entryOf('2026-12-29', 'Измислено')], questions: QUESTIONS })
+  assert.deepEqual([backup.entries.map(({ date }) => date), backup.badEntries], [['2026-12-29'], 0])
+})
+
+test('празно копие: само без записи и с първоначалните въпроси', () => {
+  const questions = structuredClone(DEFAULT_QUESTIONS)
+  assert.ok(hasNothing({ entries: [], questions }))
+  assert.ok(hasNothing({ entries: [], questions: [] }))
+  assert.ok(!hasNothing({ entries: [entryOf('2026-12-30', 'Измислено')], questions }))
+  assert.ok(!hasNothing({ entries: [], questions: QUESTIONS }))
+  assert.ok(!hasNothing({ entries: [], questions: [...questions].reverse() }), 'и редът е твой')
+  questions[0].private = true
+  assert.ok(!hasNothing({ entries: [], questions }))
 })

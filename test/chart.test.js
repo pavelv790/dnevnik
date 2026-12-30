@@ -115,3 +115,15 @@ test('лично само с неща, без число: новият текс�
     day('2026-12-02', { ...say(NOW, null, true), items: [{ text: 'нещо', value: 2 }] })]
   assert.deepEqual(exportOf(chartsOf(entries, [NOW]), null).map(({ title }) => title), ['Настроение?'])
 })
+
+test('еднакъв текст, различен вид: видът се пише във файла, освен ако издава личен въпрос', () => {
+  const NUMBER = { id: 'mood2', title: 'Настроение?', type: 'amount' }
+  const titles = (hidden, withPrivate, pick = (charts) => charts) => {
+    const charts = chartsOf([day('2026-12-01', say(MOOD, 3), say(NUMBER, '40', hidden))], [MOOD, NUMBER])
+    return exportOf(charts, null, withPrivate, pick(charts)).map(({ title }) => title)
+  }
+  assert.deepEqual(titles(false, false), ['Настроение? (оценка)', 'Настроение? (число)'])
+  assert.deepEqual(titles(false, false, (charts) => [charts[1]]), ['Настроение? (число)'], 'и в отделната картинка')
+  assert.deepEqual(titles(true, false), ['Настроение?'])
+  assert.deepEqual(titles(true, true), ['Настроение? (оценка)', 'Настроение? (число) (с лични числа)'])
+})
