@@ -1057,7 +1057,7 @@ function showSafety(session) {
     showMade()
     main.querySelector('.error').textContent = NOT_IN_COPY(phone)
     onAction('copy', () => {
-      const name = fileName('dnevnik-predi-vazstanovyavane')
+      const name = fileName('Дневник преди възстановяване от backup')
       download(backupFile(name, phone))
       mine.safety = { name, state }
       showMade()

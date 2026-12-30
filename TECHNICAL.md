@@ -110,7 +110,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 `npm run check` = `node --test` + `eslint .`. The local hook `.git/hooks/pre-commit` runs it (not tracked by git). `test/vault.test.js` uses `fake-indexeddb` (dev only) and invented data.
 
 ## Data safety
-`.gitignore` blocks `*.txt`, `*.csv`, `*.zip`, `*.json` (except package files), `dnevnik-*`, `*дневник*`, `backups/`, `exports/`. Exported files and backups are named `dnevnik-*`.
+`.gitignore` blocks `*.txt`, `*.csv`, `*.zip`, `*.json` (except package files), `dnevnik-*`, `*дневник*`, `backups/`, `exports/`. Exported files and backups are named „Дневник …“ (no dashes, dates YYYY.MM.DD via `dotted`, no time, so a second copy the same day gets the browser's „(1)“; „Backup“ in English by the owner's choice; 2026-12-30), covered by `*Дневник*`; older downloads are `dnevnik-*`. Restore never looks at the file name. Internal names (DB, cache) stay `dnevnik-`.
 
 ## Limits
 PIN is digits only. Scores (big and per thing) are 1..10 (owner); `amount` has no limit (only drawing stops at 1e300). A question without text is not stored (owner approved). No limit on the number or length of questions. `ITERATIONS` = 1,000,000 (delay per attempt). No limit on attempts, lengths or entries.

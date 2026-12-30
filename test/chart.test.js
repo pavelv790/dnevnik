@@ -97,7 +97,7 @@ test('текстът на въпроса не може да развали ст�
   const odd = { ...MOOD, title: '<img src=x onerror="1">&' }
   const charts = exportOf(chartsOf([day('2026-12-05', say(odd, 3))], [odd]), monthPeriod('2026-12'))
   assert.doesNotMatch(toPage(charts), /<img|onerror="/)
-  assert.equal(chartFileName(charts, 'png'), 'dnevnik-grafika-2026-12-01-do-2026-12-31.png')
+  assert.equal(chartFileName(charts, 'png'), 'Графика дневник 2026.12.01 до 2026.12.31.png')
   assert.deepEqual(exportOf(charts, monthPeriod('2027-01')), [])
 })
 

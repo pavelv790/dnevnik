@@ -63,6 +63,9 @@ Last updated: 2026-12-30.
 - Phone check of „Версия 14“: upload confirmed with git. Point 1 (version number „Версия 14“) CONFIRMED by the owner. Point 2: clearly different, but the colours clashed; owner chose variant „А“ (two blue tints), built as „Версия 15“, committed with the owner's approval; waiting: upload by the owner, phone check of the boxes (light and dark), then points 3-6.
 - Phone check of „Версия 15“ (2026-12-30; upload confirmed with git). Confirmed by the owner: 1) „Версия 15“ shown in „Настройки“; 2) alternating boxes, light and dark theme; 3) „Запазено ✓“ with the keyboard open; 4) score captions („Обща оценка“, „Отделни неща (по желание)“, the add button); 5) buttons; 6) saved chart picture (light paper, readable). The phone check of „Версия 13“-„Версия 15“ is COMPLETE; nothing is waiting from the owner.
 
+## File names (owner, 2026-12-30), „Версия 16“
+- DONE: downloaded files have new names, no dashes, no time, dates YYYY.MM.DD (`SPEC.md`, „Имена на свалените файлове“). `npm run check` OK, names checked in the browser. NOT checked: a real download on the phone, the share window with a Cyrillic name. Committed with the owner's „да“. Waiting: upload by the owner, phone check (make a copy and save one picture, look at the names in „Изтегляния“).
+
 ## Next
 - The approved plan (incl. step 7) is finished. Later ideas (not planned, `SPEC.md` section 3): short weekly review, link with `Ментор`.
 

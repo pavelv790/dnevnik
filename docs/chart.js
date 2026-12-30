@@ -1,5 +1,5 @@
 // Графика: кои числа са в една графика, кое излиза във файл и как се чертае. Тук нищо не се записва.
-import { hasNumber, isAnswered, isNumeric, numberText, shortDay } from './draft.js'
+import { dotted, hasNumber, isAnswered, isNumeric, numberText, shortDay } from './draft.js'
 import { escaped } from './send.js'
 
 // Поредният номер на деня, без часове и смяна на часа
@@ -356,5 +356,5 @@ ${body}
 export function chartFileName(charts, extension) {
   const from = charts.map(({ points, period }) => period?.from ?? points[0].date).sort()[0]
   const to = charts.map(({ points, period }) => period?.to ?? points.at(-1).date).sort().at(-1)
-  return `dnevnik-${extension === 'png' ? 'grafika' : 'grafiki'}-${[...new Set([from, to])].join('-do-')}.${extension}`
+  return `${extension === 'png' ? 'Графика' : 'Графики'} дневник ${[...new Set([from, to])].map(dotted).join(' до ')}.${extension}`
 }

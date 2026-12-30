@@ -27,7 +27,7 @@ test('копието пази всичко, и „Само за мен“, и с
   assert.deepEqual(backup.entries, entries)
   assert.deepEqual(backup.questions, QUESTIONS)
   assert.equal(backup.badEntries + backup.badQuestions, 0)
-  assert.equal(fileName('dnevnik', new Date(2026, 11, 30, 9, 5)), 'dnevnik-2026-12-30-0905.json')
+  assert.equal(fileName(undefined, new Date(2026, 11, 30, 9, 5)), 'Backup дневник 2026.12.30.json')
 })
 
 test('произволното число минава през копието; копие от стария вид се чете', () => {

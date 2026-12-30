@@ -1,5 +1,8 @@
 // Вечерният запис, докато се пише: какво съдържа и как се пази, без да се губи.
 
+// „2026-12-30“ -> „2026.12.30“, за имената на файловете
+export const dotted = (date) => date.replaceAll('-', '.')
+
 export function today(now = new Date()) {
   const two = (number) => String(number).padStart(2, '0')
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`

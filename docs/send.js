@@ -1,5 +1,5 @@
 // Изпращане: кое влиза във файла и трите вида файл. Тук нищо не се изпраща и не се записва.
-import { dayName, hasNumber, isAnswered, isFilled, numberText, shortDay, today } from './draft.js'
+import { dayName, dotted, hasNumber, isAnswered, isFilled, numberText, shortDay, today } from './draft.js'
 
 // Последните 7 дни, заедно с днешния
 export function lastWeek(day = today()) {
@@ -217,5 +217,5 @@ export const FORMATS = {
 
 export function makeFile(days, format) {
   const { extension, type, make } = FORMATS[format]
-  return new File([make(days)], `dnevnik-${span(days, (date) => date, '-do-')}.${extension}`, { type })
+  return new File([make(days)], `Дневник ${span(days, dotted, ' до ')}.${extension}`, { type })
 }

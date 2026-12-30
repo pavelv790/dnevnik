@@ -91,9 +91,9 @@ test('написаното не може да развали уеб страни
 
 test('името на файла е от дните в него', () => {
   const nameOf = (entries, format) => makeFile(selectDays(inPeriod(entries, null)), format).name
-  assert.equal(nameOf(ENTRIES, 'word'), 'dnevnik-2026-12-23-do-2026-12-31.docx')
-  assert.equal(nameOf(ENTRIES.slice(0, 1), 'html'), 'dnevnik-2026-12-30.html')
-  assert.equal(nameOf(ENTRIES.slice(0, 1), 'text'), 'dnevnik-2026-12-30.txt')
+  assert.equal(nameOf(ENTRIES, 'word'), 'Дневник 2026.12.23 до 2026.12.31.docx')
+  assert.equal(nameOf(ENTRIES.slice(0, 1), 'html'), 'Дневник 2026.12.30.html')
+  assert.equal(nameOf(ENTRIES.slice(0, 1), 'text'), 'Дневник 2026.12.30.txt')
 })
 
 test('оценка с неща: първо голямата оценка, после нещата; личната я няма изцяло', async () => {

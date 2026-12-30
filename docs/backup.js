@@ -1,6 +1,6 @@
 // Пълно копие: какво има във файла, как се проверява и какво би променило възстановяването.
 // Тук нищо не се записва; записва само vault.restore.
-import { isAmount, isAnswered, isFilled, makePrivate, today, upgradeEntry, upgradeQuestion } from './draft.js'
+import { dotted, isAmount, isAnswered, isFilled, makePrivate, today, upgradeEntry, upgradeQuestion } from './draft.js'
 
 // 2: „произволно число“; 3: „оценка“ вместо „число от 1 до 10“ и „списък с оценки“. По-старите се четат.
 const FORMAT = 3
@@ -8,9 +8,8 @@ export const REMIND_AFTER = 7 // дни (решение на собствени�
 
 export class BackupError extends Error {}
 
-export function fileName(prefix = 'dnevnik', now = new Date()) {
-  const two = (number) => String(number).padStart(2, '0')
-  return `${prefix}-${today(now)}-${two(now.getHours())}${two(now.getMinutes())}.json`
+export function fileName(prefix = 'Backup дневник', now = new Date()) {
+  return `${prefix} ${dotted(today(now))}.json`
 }
 
 // questions: null = не могат да се прочетат и ги няма в копието
