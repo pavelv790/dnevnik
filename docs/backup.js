@@ -53,14 +53,14 @@ export function readBackup(text) {
   try {
     data = JSON.parse(text.replace(/^\uFEFF/, ''))
   } catch {
-    throw new BackupError('Този файл не е копие на дневника или е развален.')
+    throw new BackupError('Този файл не е резервно копие на дневника или е развален.')
   }
   if (!isObject(data) || data.app !== 'dnevnik' || !Number.isInteger(data.format)
     || !Array.isArray(data.entries)) {
-    throw new BackupError('Този файл не е копие на дневника или е развален.')
+    throw new BackupError('Този файл не е резервно копие на дневника или е развален.')
   }
   if (data.format > FORMAT) {
-    throw new BackupError('Това копие е от по-нова версия на дневника. Затвори дневника, отвори го пак и опитай отново.')
+    throw new BackupError('Това резервно копие е от по-нова версия на дневника. Затвори дневника, отвори го пак и опитай отново.')
   }
   const listed = Array.isArray(data.questions) ? data.questions : []
   const entries = data.entries.filter(isEntry).map(upgradeEntry)

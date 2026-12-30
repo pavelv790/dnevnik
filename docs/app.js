@@ -801,9 +801,9 @@ const backupOf = ({ entries, questions, damaged, questionsDamaged }) =>
 const backupFile = (name, data) => new File([backupOf(data)], name, { type: 'application/json' })
 
 const NOT_IN_COPY = ({ damaged, questionsDamaged }) => [
-  damaged.length === 1 && 'Един запис е повреден и не е в копието.',
-  damaged.length > 1 && `${damaged.length} записа са повредени и не са в копието.`,
-  questionsDamaged && 'Твоите въпроси не могат да се прочетат и не са в копието.',
+  damaged.length === 1 && 'Един запис е повреден и не е в резервното копие.',
+  damaged.length > 1 && `${damaged.length} записа са повредени и не са в резервното копие.`,
+  questionsDamaged && 'Твоите въпроси не могат да се прочетат и не са в резервното копие.',
 ].filter(Boolean).join(' ')
 
 function showBackup(session, notice = '') {
@@ -816,8 +816,8 @@ function showBackup(session, notice = '') {
     main.querySelector('.notice').textContent = notice
     offerCleanup(session, data, (done) => showBackup(session, done))
     const showLast = (date) => text('last', date
-      ? `Последното копие е от ${shortDay(date)}`
-      : 'Още няма копие.')
+      ? `Последното резервно копие е от ${shortDay(date)}`
+      : 'Още няма резервно копие.')
     showLast(data.lastCopy)
     onAction('copy', async () => {
       const from = screen
@@ -828,7 +828,7 @@ function showBackup(session, notice = '') {
         if (from !== screen) return
         download(backupFile(name, latest))
         main.querySelector('.notice').textContent =
-          `В копието има ${countOf(latest.entries.length, 'запис', 'записа')}. Файлът е ${name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“) и го прехвърли на компютъра. ${NOT_THERE}`
+          `В резервното копие има ${countOf(latest.entries.length, 'запис', 'записа')}. Файлът е ${name}. Виж дали е при изтеглените файлове на телефона („Изтегляния“) и го прехвърли на компютъра. ${NOT_THERE}`
         error.textContent = NOT_IN_COPY(latest)
         scrollTo(0, 0)
         await vault.saveCopyDate(session, today())
@@ -843,7 +843,7 @@ function showBackup(session, notice = '') {
   })
 }
 
-const RESTORE_WAITS = 'Отключи, за да продължи възстановяването от копие.'
+const RESTORE_WAITS = 'Отключи, за да продължи възстановяването от резервно копие.'
 let picker = null // пази полето за файл живо, докато телефонът показва своя прозорец
 
 // Прозорецът за избор на файл скрива дневника и той се заключва; избраният файл изчаква отключването
@@ -917,7 +917,7 @@ function showRestore(session) {
   return withRestore(session, ({ backup, phone, diff, choice }) => {
     show('restore', { session })
     for (const name of ['back', 'cancel']) onAction(name, () => showBackup(session))
-    text('about', `${backup.created ? `Копието е от ${shortDay(today(new Date(backup.created)))} ` : ''}В него има ${countOf(backup.entries.length, 'запис', 'записа')}.`)
+    text('about', `${backup.created ? `Резервното копие е от ${shortDay(today(new Date(backup.created)))} ` : ''}В него има ${countOf(backup.entries.length, 'запис', 'записа')}.`)
     const error = main.querySelector('.error')
     error.textContent = [
       backup.badEntries && `Във файла има ${countOf(backup.badEntries, 'запис, който не може да се прочете', 'записа, които не могат да се прочетат')}.`,
@@ -937,8 +937,8 @@ function showRestore(session) {
     const mark = (set, key, on) => (on ? set.add(key) : set.delete(key))
 
     text('missing', diff.missing.length === 1
-      ? 'Този ден го има в копието, а в телефона го няма. Добавя се, ако има отметка.'
-      : `Тези ${diff.missing.length} дни ги има в копието, а в телефона ги няма. Добавят се тези с отметка.`)
+      ? 'Този ден го има в резервното копие, а в телефона го няма. Добавя се, ако има отметка.'
+      : `Тези ${diff.missing.length} дни ги има в резервното копие, а в телефона ги няма. Добавят се тези с отметка.`)
     const all = part('all')
     all.parentNode.hidden = diff.missing.length < 2
     const boxes = []
@@ -995,9 +995,9 @@ function showRestore(session) {
           row.phone && row.copy ? row[versionOf(diff, choice, row)] : row.phone ?? row.copy)
       }
       show()
-      inside('where').textContent = changed ? 'Различен е в телефона и в копието. Кой да остане?'
-        : row.phone && row.copy ? 'В телефона и в копието'
-          : row.phone ? 'Само в телефона' : 'Само в копието'
+      inside('where').textContent = changed ? 'Различен е в телефона и в резервното копие. Кой да остане?'
+        : row.phone && row.copy ? 'В телефона и в резервното копие'
+          : row.phone ? 'Само в телефона' : 'Само в резервното копие'
       box.checked = !choice.dropped.has(row.key)
       box.addEventListener('change', () => {
         mark(choice.dropped, row.key, !box.checked)
@@ -1006,7 +1006,7 @@ function showRestore(session) {
       inside('versions').hidden = !changed || !box.checked
       if (changed) {
         inside('phone').textContent = `От телефона: ${titleOf(row.phone)}`
-        inside('copy').textContent = `От копието: ${titleOf(row.copy)}`
+        inside('copy').textContent = `От резервното копие: ${titleOf(row.copy)}`
         for (const radio of inside('versions').querySelectorAll('input')) {
           radio.name = `question-${index}`
           radio.checked = radio.value === versionOf(diff, choice, row)
@@ -1053,7 +1053,7 @@ function showSafety(session) {
       const made = mine.safety?.state === state
       main.querySelector('[data-part="made"]').hidden = !made
       const button = main.querySelector('[data-action="copy"]')
-      button.textContent = made ? 'Направи го още веднъж' : 'Направи копие на сегашното'
+      button.textContent = made ? 'Направи го още веднъж' : 'Направи резервно копие на сегашното'
       main.querySelector('.notice').textContent = made ? `Файлът е ${mine.safety.name}.` : ''
     }
     showMade()
@@ -1082,7 +1082,7 @@ function confirmRestore(session, state) {
     const answer = ask('restore-confirm')
     main.querySelector('dialog [data-part="plan"]').textContent = [
       plan.added && `Ще се ${plan.added === 1 ? 'добави 1 ден' : `добавят ${plan.added} дни`}.`,
-      plan.changed && `Ще се ${plan.changed === 1 ? 'смени 1 ден' : `сменят ${plan.changed} дни`} с текста от копието.`,
+      plan.changed && `Ще се ${plan.changed === 1 ? 'смени 1 ден' : `сменят ${plan.changed} дни`} с текста от резервното копие.`,
       plan.questions && 'Списъкът с въпросите ще се промени, според избора ти.',
     ].filter(Boolean).join(' ')
     if (await answer !== 'yes' || from !== screen) return
@@ -1580,8 +1580,8 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
   const reminderRow = main.querySelector('.reminder')
   reminderRow.hidden = reminder === null
   reminderRow.querySelector('p').textContent = reminder
-    ? `Последното копие е от ${shortDay(reminder)}`
-    : 'Още няма копие.'
+    ? `Последното резервно копие е от ${shortDay(reminder)}`
+    : 'Още няма резервно копие.'
   reminderRow.querySelector('button').addEventListener('click', () => showBackup(session))
 
   const yesterday = main.querySelector('[data-action="yesterday"]')
