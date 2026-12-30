@@ -10,6 +10,7 @@ Last updated: 2026-12-30.
 - Step 3 (evening entry) built and checked on the computer (375px), owner's decisions in `SPEC.md`, „Решено при стъпка 3“. Do not re-ask. Committed with the owner's „да“ (a30e00c), uploaded, live. Phone check done by the owner on 2026-12-29: no PIN save prompt, dictation, date picker, text kept after lock (all OK); recent-apps preview: text readable without „Заключи“, only the lock screen after „Заключи“.
 
 - Step 3а (editable questions) built and checked on the computer (375px, including entries created with the step 3 version). Committed with the owner's „да“ (commit 8733be0), uploaded, live. Phone check in progress: old test entries open; rename, add, move and remove a question.
+- 2026-12-30: phone check of dfe143b by the owner: all OK. Asked for two changes, built and checked on the computer, committed with the owner's „да“; waiting for upload: filled „‹ Назад“ / „Всички дни“ buttons; in the list with scores „Нещо N“ replaced by „Оценка“ above the numbers. After commit: ask about the search (yes/no), then 3в.
 
 ## Next
 - Owner's phone check of 6f69c40 + f6fcc44 (2026-12-30): everything works.

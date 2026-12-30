@@ -571,8 +571,9 @@ function listRows(section, answer, keep) {
   function rowItem(row, index) {
     const item = copyOf('list-row').firstElementChild
     const name = `Нещо ${index + 1}`
-    item.querySelector('[data-part="number"]').textContent = name
     const field = item.querySelector('textarea')
+    // Номерът не се вижда; нужен е само на четеца на екрана
+    field.setAttribute('aria-label', name)
     field.value = row.text
     field.addEventListener('input', () => {
       row.text = field.value
@@ -583,7 +584,7 @@ function listRows(section, answer, keep) {
       // Празният ред изчезва веднага; за попълнения се пита
       if (isFilled(row)) {
         const from = screen
-        const what = row.text.trim() ? `„${row.text.trim()}“` : name
+        const what = row.text.trim() ? `„${row.text.trim()}“` : 'този ред'
         if (await ask('remove-row', `Да махна ли ${what}?`) !== 'yes' || from !== screen) return
       }
       const filled = isFilled(row)
