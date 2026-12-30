@@ -717,7 +717,7 @@ function offerCleanup(session, { damaged }, again) {
   const one = damaged.length === 1
   const button = document.createElement('button')
   button.type = 'button'
-  button.className = 'cleanup'
+  button.className = 'cleanup danger'
   button.textContent = one ? 'Изтрий го' : 'Изтрий повредените'
   const error = main.querySelector('.error')
   error.after(button)
@@ -1638,7 +1638,7 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     const section = answerSection(answer, keep)
     const drop = document.createElement('button')
     drop.type = 'button'
-    drop.className = 'drop'
+    drop.className = 'drop danger'
     drop.dataset.action = 'drop'
     drop.textContent = 'Махни въпроса'
     drop.addEventListener('click', async () => {

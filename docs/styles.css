@@ -94,8 +94,8 @@ button {
   font-weight: 600;
 }
 button:disabled { opacity: .6; }
-button.danger { background: var(--danger); color: var(--bg); }
-button.link { background: none; color: var(--accent); text-decoration: underline; }
+/* всичко, което трие или маха: червена рамка; останалите бутони са плътни */
+button.danger { background: var(--field); color: var(--danger); border: 2px solid var(--danger); }
 button.back { width: auto; min-height: 44px; margin: 0 0 12px; padding: 8px 18px; }
 .top { display: flex; flex-wrap: wrap; gap: 0 8px; }
 dialog {
@@ -132,8 +132,18 @@ header button, #nav button { width: auto; min-height: 44px; margin: 0; padding: 
 @media (max-width: 359px) {
   header { column-gap: 4px; }
   header button, #nav button { padding: 8px 7px; font-size: 14px; }
+}
+/* редът с датата: ден, дата и „Смени“ да се събират и с най-дългия ден */
+@media (max-width: 399px) {
   .date { gap: 6px; font-size: 16px; }
   .date input:not([type="checkbox"], [type="radio"]) { padding: 6px; }
+  .date [data-action="date"] { padding: 6px 8px; font-size: 14px; }
+  .date span { font-size: 14px; white-space: nowrap; }
+}
+@media (max-width: 339px) {
+  .date { column-gap: 0; justify-content: space-between; }
+  .date input:not([type="checkbox"], [type="radio"]) { padding-inline: 3px; }
+  .date [data-action="date"] { padding-inline: 5px; }
 }
 /* opacity, а не visibility: клавиатурата и курсорът остават */
 .veiled main { opacity: 0; }
@@ -142,7 +152,7 @@ section { margin: 28px 0; }
 section label { margin-bottom: 4px; }
 .date { display: flex; align-items: center; gap: 10px; }
 .date input:not([type="checkbox"], [type="radio"]) { flex: 0 1 auto; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 6px 10px; }
-.date button { width: auto; min-height: 44px; margin: 0; padding: 6px 0; }
+.date button { width: auto; min-height: 44px; margin: 0; padding: 6px 12px; flex: none; }
 .amount { display: flex; gap: 8px; }
 .amount input:not([type="checkbox"], [type="radio"]) { flex: 1; min-width: 0; margin: 0; }
 .amount button { width: auto; margin: 0; }

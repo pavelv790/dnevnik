@@ -33,7 +33,7 @@
       <label class="check"><input name="reveal" type="checkbox"> Покажи написаното</label>
       <p class="error" role="alert"></p>
       <button>Отключи</button>
-      <button type="button" class="link" data-action="forgot"></button>
+      <button type="button" data-action="forgot"></button>
     </form>
   </template>
 
@@ -64,7 +64,7 @@
       <p class="hint" data-part="keep-answer">Остави отговора празен, ако не сменяш въпроса.</p>
       <p class="error" role="alert"></p>
       <button>Запази</button>
-      <button type="button" class="link" data-action="cancel">Отказ</button>
+      <button type="button" data-action="cancel">Отказ</button>
     </form>
   </template>
 
@@ -100,7 +100,7 @@
     <div class="days"></div>
     <p class="nothing" role="status" hidden>Нищо не е намерено.</p>
     <ul class="found"></ul>
-    <button type="button" class="link" data-action="delete-all" hidden>Изтрий всички записи</button>
+    <button type="button" class="danger" data-action="delete-all" hidden>Изтрий всички записи</button>
   </template>
 
   <template id="chart">
@@ -146,7 +146,7 @@
       <div class="scroll" data-part="said"></div>
       <p>Файлът не е защитен. Всеки, който го получи, ще види и тях.</p>
       <button type="button" value="yes">Да, нека влязат</button>
-      <button type="button" class="link" value="">Отказ</button>
+      <button type="button" value="">Отказ</button>
     </dialog>
   </template>
 
@@ -229,7 +229,7 @@
       <div class="scroll" data-part="said"></div>
       <p>Файлът не е защитен. Всеки, който го получи, ще прочете и това.</p>
       <button type="button" value="yes">Да, нека влезе и това</button>
-      <button type="button" class="link" value="">Отказ</button>
+      <button type="button" value="">Отказ</button>
     </dialog>
   </template>
 
@@ -239,7 +239,7 @@
       <p>В него е всичко, и „Само за мен“. Няма парола и <strong>всеки, който го отвори, може да го прочете</strong>.</p>
       <p>Най-сигурно е да го прехвърлиш с кабел. По имейл или Viber остава и там.</p>
       <button type="button" value="yes">Направи копие</button>
-      <button type="button" class="link" value="">Отказ</button>
+      <button type="button" value="">Отказ</button>
     </dialog>
   </template>
 
@@ -270,7 +270,7 @@
       <ul class="picks"></ul>
     </section>
     <button type="button" data-action="next">Продължи</button>
-    <button type="button" class="link" data-action="cancel">Отказ</button>
+    <button type="button" data-action="cancel">Отказ</button>
   </template>
 
   <template id="restore-day">
@@ -312,7 +312,7 @@
       <p>Погледни дали файлът е при изтеглените файлове на телефона („Изтегляния“). Ако дневникът се заключи междувременно, отключи го и ще продължиш оттук. Няма го там? Виж „Ръководство“.</p>
       <button type="button" data-action="next">Файлът е запазен, продължи</button>
     </div>
-    <button type="button" class="link" data-action="cancel">Отказ</button>
+    <button type="button" data-action="cancel">Отказ</button>
   </template>
 
   <template id="restore-confirm">
@@ -320,7 +320,7 @@
       <h2>Да възстановя ли?</h2>
       <p data-part="plan"></p>
       <button type="button" value="yes">Възстанови</button>
-      <button type="button" class="link" value="">Отказ</button>
+      <button type="button" value="">Отказ</button>
     </dialog>
   </template>
 
@@ -409,7 +409,7 @@
       <div class="date">
         <span data-part="weekday"></span>
         <input name="date" type="date" required aria-label="Дата на записа">
-        <button type="button" class="link" data-action="date">Смени</button>
+        <button type="button" data-action="date">Смени</button>
       </div>
       <div class="answers"></div>
       <div data-part="extra" hidden>
@@ -436,7 +436,7 @@
           </fieldset>
           <p class="warn" role="alert"></p>
           <button type="button" data-action="add-new">Добави въпроса</button>
-          <button type="button" class="link" data-action="add-cancel">Отказ</button>
+          <button type="button" data-action="add-cancel">Отказ</button>
         </div>
       </div>
       <div class="none">
@@ -444,7 +444,7 @@
         <button type="button">Въпроси</button>
       </div>
       <p class="error" role="alert"></p>
-      <button type="button" class="link" data-action="delete">Изтрий записа</button>
+      <button type="button" class="danger" data-action="delete">Изтрий записа</button>
     </form>
   </template>
 
@@ -488,7 +488,7 @@
       <textarea rows="1"></textarea>
       <p class="score">Оценка</p>
       <div class="scale" role="group"></div>
-      <button type="button" class="remove" data-action="remove">Махни</button>
+      <button type="button" class="remove danger" data-action="remove">Махни</button>
     </li>
   </template>
 
@@ -515,7 +515,7 @@
       <p class="error" role="alert"></p>
       <button>Добави въпроса</button>
     </form>
-    <button type="button" class="link" data-action="today">Към днешния ден</button>
+    <button type="button" data-action="today">Към днешния ден</button>
   </template>
 
   <template id="question-item">
@@ -528,7 +528,7 @@
       <div class="tools">
         <button type="button" data-action="up">Нагоре</button>
         <button type="button" data-action="down">Надолу</button>
-        <button type="button" data-action="remove">Махни</button>
+        <button type="button" class="danger" data-action="remove">Махни</button>
       </div>
     </li>
   </template>
@@ -538,7 +538,7 @@
       <h2></h2>
       <p>Няма да излиза в новите записи. Вече дадените отговори остават.</p>
       <button type="button" class="danger" value="yes">Махни</button>
-      <button type="button" class="link" value="">Отказ</button>
+      <button type="button" value="">Отказ</button>
     </dialog>
   </template>
 
@@ -547,7 +547,7 @@
       <h2></h2>
       <p>Отговорът в този ден ще се изтрие завинаги. Списъкът във „Въпроси“ не се променя.</p>
       <button type="button" class="danger" value="yes">Махни</button>
-      <button type="button" class="link" value="">Отказ</button>
+      <button type="button" value="">Отказ</button>
     </dialog>
   </template>
 
@@ -556,7 +556,7 @@
       <h2></h2>
       <p>Махнатото не може да се върне.</p>
       <button type="button" class="danger" value="yes">Махни</button>
-      <button type="button" class="link" value="">Отказ</button>
+      <button type="button" value="">Отказ</button>
     </dialog>
   </template>
 
@@ -570,7 +570,7 @@
       <h2>Без таен въпрос?</h2>
       <p>Ако забравиш паролата или ПИН-а, няма да можеш да отвориш записите в телефона.</p>
       <button type="button" value="yes">Продължи без въпрос</button>
-      <button type="button" class="link" value="">Назад</button>
+      <button type="button" value="">Назад</button>
     </dialog>
   </template>
 
@@ -580,7 +580,7 @@
       <p>За тази дата още няма запис. Какво да стане с написаното?</p>
       <button type="button" value="move">Премести го на новата дата</button>
       <button type="button" value="new">Остави го и отвори празен запис</button>
-      <button type="button" class="link" value="">Отказ</button>
+      <button type="button" value="">Отказ</button>
     </dialog>
   </template>
 
@@ -592,7 +592,7 @@
       <label><span>За да потвърдиш, напиши ИЗТРИЙ</span>
         <input name="confirm" autocomplete="off" spellcheck="false"></label>
       <button type="button" class="danger" value="yes" disabled>Изтрий всички записи</button>
-      <button type="button" class="link" value="">Отказ</button>
+      <button type="button" value="">Отказ</button>
     </dialog>
   </template>
 
@@ -609,7 +609,7 @@
         </ol>
       </div>
       <button type="button" class="danger" value="yes">Изтрий</button>
-      <button type="button" class="link" value="">Отказ</button>
+      <button type="button" value="">Отказ</button>
     </dialog>
   </template>
 
@@ -618,7 +618,7 @@
       <h2></h2>
       <p>Изтритото не може да се върне.</p>
       <button type="button" class="danger" value="yes">Изтрий</button>
-      <button type="button" class="link" value="">Отказ</button>
+      <button type="button" value="">Отказ</button>
     </dialog>
   </template>
 </body>
