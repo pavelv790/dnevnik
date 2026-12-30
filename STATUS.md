@@ -19,10 +19,17 @@ Last updated: 2026-12-30.
 0. Whole-app review done 2026-12-30 (no code changed), ideas given; owner APPROVED all of them and the new order (`SPEC.md`, „Подобрения след прегледа“ and section 6): 3е -> 5 -> 3г -> 3д -> 4 -> 6. Do not re-ask. 3е DONE and checked on the computer (375 and 320 px, offline): warning in the header, persist on unlock, months, „Версия 1“, „Винаги „Само за мен““ per question, „Пиша за вчера“. Committed with the owner's „да“ on 2026-12-30. Uploaded; phone check by the owner 2026-12-30: „Версия 1“, entries and per-question toggle OK; „Пиша за вчера“ not checkable that day (he had an entry for yesterday). Do not ask the owner to delete entries on the phone. The weaknesses it fixed: (a) `navigator.storage.persist()` is asked only when the lock is created/changed, never on unlock, so a refusal is never retried; (b) `NOT_SAVED` / „Запазено.“ are below the answers, off-screen while typing in the first question (375x812); (c) unlocking after midnight opens the new day; (d) „Само за мен“ starts off every day. Loading 1825 entries takes ~55 ms on the computer: no speed work needed.
 - 2026-12-30: two changes asked after that check: „Назад“ without the arrow; months in „Всички дни“ are buttons, collapsed until tapped. Built, checked on the computer (375 and 320 px), committed with the owner's „да“. Waiting: upload by the owner, phone check (expect „Версия 2“).
 1. Step 5 (full copy and restore) committed with the owner's „да“ on 2026-12-30, waiting for upload. Damaged entries: delete button under the message (owner chose it over automatic deletion), with steps what to do when there are many; committed with the owner's „да“ on 2026-12-30; „Версия 4“. Built and checked on the computer (375 and 320 px, invented data): copy, restore into a full and an empty diary, broken file, damaged entry, cancel, interrupted write, lock in the middle. All decisions in `SPEC.md`, „Пълно копие и възстановяване“. Do not re-ask. NOT checked: a real download and the real file window on the phone. Phone check waiting (no deleting): „Назад“ without the arrow; months open on tap; make a copy and find the file on the phone and on the computer; restore the same file -> „Всичко от копието вече е в дневника“; „Версия 4“.
-2. Step 3г (add/remove questions in a past day, Sonnet). APPROVED: `SPEC.md`, „Въпроси в минал ден“.
+2. Step 3г: done (see below).
 3. Step 3д (search, Sonnet).
 4. Step 4: sending a period as a text file (Opus).
 5. Step 6: less space above the first question, screen stays awake while writing, mood chart (details not decided yet).
+
+## Decided 2026-12-30 (after the phone check of „Версия 4“, all OK incl. copy, restore, file on the computer)
+- Rename „Пълно копие“ -> „Копие и възстановяване“ and step 3г: DONE, checked on the computer (375 and 320 px, invented data), „Версия 5“. Committed with the owner's „да“ on 2026-12-30. Waiting: upload by the owner, phone check (in a past day add from own questions / a new one, „Махни въпроса“ empty and answered; do not ask him to delete real entries: use a test question).
+- Step 4 offers „За четене (Word)“ (.docx) and „Обикновен текст“; periods and private-answer rule apply to both. Details in `SPEC.md`. Order unchanged: 3г, 3д, 4, 6. Step 4 goes in a new conversation with Opus.
+
+## Next conversation
+- Ask for the phone check of „Версия 5“, then step 3д (search, Sonnet; `SPEC.md`, „Търсачка“; only open detail: how much text around a match). Then step 4 (Opus, new conversation), then 6.
 
 ## Facts to remember
 - Phone: Samsung. Bulgarian dictation via Google voice typing works only online.

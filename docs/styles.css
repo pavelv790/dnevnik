@@ -38,7 +38,8 @@ main { margin-top: 28px; }
 .hint { margin: 8px 0; font-size: 16px; color: var(--muted); }
 .notice { margin: 0 0 16px; }
 .notice:empty, .error:empty { display: none; }
-.error { margin: 16px 0; color: var(--danger); font-weight: 600; }
+.warn:empty { display: none; }
+.error, .warn { margin: 16px 0; color: var(--danger); font-weight: 600; }
 .question { font-weight: 600; }
 
 form + form { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--muted); }
@@ -117,6 +118,10 @@ section > p:first-child { margin: 0 0 8px; }
 .rows .score { margin: 8px 0 4px; }
 .rows textarea { min-height: 50px; resize: none; }
 .rows button.remove { width: auto; min-height: 44px; margin: 8px 0 0 auto; padding: 6px 16px; font-size: 16px; }
+section button.drop { width: auto; min-height: 44px; margin: 8px 0 0 auto; padding: 6px 16px; font-size: 16px; }
+.mine button { text-align: left; font-weight: 400; }
+/* горната лента остава отгоре при превъртане */
+[data-part="panel"], .answers section { scroll-margin-top: 160px; }
 .days { margin: 24px 0; }
 .days h2 { margin: 12px 0 0; font-size: inherit; }
 .days h2 button { margin: 0; }

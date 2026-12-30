@@ -38,6 +38,11 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - A new type needs: `newAnswer`, `isAnswered`, `TYPES`, a template `answer-<type>` and its branch in `answerSection`, a radio in the template `questions`.
 - List with scores (3б): `items` holds only rows with text or a score (`isFilled`); `listRows` keeps the blank rows on screen only, so an emptied row disappears on the next opening. „Махни“ per row (owner, 2026-12-30) asks only if the row is filled (dialog `remove-row`). No limit on rows. Step 4 must export `items`.
 
+## Questions in a past day (step 3г)
+- Past = `entry.date < today()` (also an unsaved „Пиша за вчера“ day). Only there: „Добави въпрос към този ден“ (current questions not in the day by title + type, or a new one-off) and „Махни въпроса“ under each answer (dialog `drop-answer` only if answered). The permanent list is never touched. `missingFrom` / `addQuestionTo` in `draft.js`; a one-off question has a random id that exists only in that entry.
+- Saved through the normal `keep()`: an unsaved day with nothing answered is not stored. A stored day may have `answers: []`.
+- Typed one-off question is added on lock/leave (`onLeave`).
+
 ## Full copy and restore (step 5, `docs/backup.js`)
 - File: plain JSON `{app: 'dnevnik', format: 1, created, damaged, questions, entries}`, incl. private answers, never the lock. Raise `FORMAT` if the shape changes; a newer format is refused. `questions: null` = unreadable on the phone. `readBackup` throws `BackupError` for a foreign/broken file and counts invalid entries/questions.
 - `compare(backup, phone)` -> `{missing, different, questions, untouched}`. Same day = same date; equal = same ANSWERED content (blank questions ignored). `planRestore` gives exactly what is written. Missing days always get a NEW id (the old id may be on another date in the phone); a replaced day keeps the phone's id. Nothing is ever removed from the entries.

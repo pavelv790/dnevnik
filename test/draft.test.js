@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  applyQuestions, createSaver, dayBefore, DEFAULT_QUESTIONS, isEmpty, isFilled, makePrivate,
+  addQuestionTo, applyQuestions, createSaver, dayBefore, DEFAULT_QUESTIONS, isEmpty, isFilled, makePrivate, missingFrom,
   newEntry as entryWith, today, upgradeEntry,
 } from '../docs/draft.js'
 
@@ -186,4 +186,18 @@ test('„винаги само за мен“ важи и за вече запи
   assert.equal(makePrivate(entry, 'took'), false)
   const renamed = [{ id: 'gave', title: 'Нов текст?', type: 'text', private: true }]
   assert.equal(applyQuestions(newEntry('2026-02-03'), renamed).answers[0].private, true)
+})
+
+test('минал ден: предлагат се само въпросите, които ги няма, и добавеният не пипа списъка', () => {
+  const entry = entryWith('2026-12-01', DEFAULT_QUESTIONS.slice(0, 1))
+  const renamed = { ...DEFAULT_QUESTIONS[0], title: 'Кое ме зареди?' }
+  assert.deepEqual(missingFrom(entry, [renamed, ...DEFAULT_QUESTIONS]).map(({ title }) => title),
+    ['Кое ме зареди?', DEFAULT_QUESTIONS[1].title, DEFAULT_QUESTIONS[2].title])
+  const questions = structuredClone(DEFAULT_QUESTIONS)
+  addQuestionTo(entry, { id: 'once', title: 'Само днес', type: 'list' })
+  addQuestionTo(entry, { ...questions[1], private: true })
+  assert.deepEqual(entry.answers.map(({ question, private: mine }) => [question, mine]),
+    [['gave', false], ['once', false], ['took', true]])
+  assert.deepEqual(entry.answers[1].items, [])
+  assert.deepEqual(questions, DEFAULT_QUESTIONS)
 })

@@ -37,6 +37,17 @@ export const newEntry = (date, questions) => ({
   answers: questions.map((question) => newAnswer(question)),
 })
 
+// Минал ден: кои от сегашните въпроси ги няма в него и могат да се добавят
+export const missingFrom = ({ answers }, questions) => questions.filter((question) =>
+  !answers.some((answer) => answer.title === question.title && answer.type === question.type))
+
+// Въпрос само за един ден: сегашен или нов. Постоянният списък не се пипа.
+export function addQuestionTo({ answers }, question) {
+  const answer = newAnswer(question)
+  answers.push(answer)
+  return answer
+}
+
 // Ред от списък с оценки, в който има нещо
 export const isFilled = ({ text, value }) => text !== '' || value !== null
 

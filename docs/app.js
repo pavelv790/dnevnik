@@ -2,8 +2,8 @@ import {
   BackupError, compare, copyReminder, fileName, isNothingNew, makeBackup, newChoice, planRestore, readBackup, versionOf,
 } from './backup.js'
 import {
-  applyQuestions, cleanTitle, createSaver, dayBefore, DEFAULT_QUESTIONS, isAnswered, isEmpty, isFilled, makePrivate,
-  newEntry, today, upgradeEntry,
+  addQuestionTo, applyQuestions, cleanTitle, createSaver, dayBefore, DEFAULT_QUESTIONS, isAnswered, isEmpty, isFilled,
+  makePrivate, missingFrom, newEntry, today, upgradeEntry,
 } from './draft.js'
 import { RELEASE } from './release.js'
 import * as vault from './vault.js'
@@ -1119,6 +1119,31 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
   const from = entry.date
   yesterday.addEventListener('click', () => openDay(session, dayBefore(from)))
 
+  // Въпроси се добавят и махат само в минал ден; днешният следва списъка от „Въпроси“
+  const isPast = () => entry.date < today()
+  const answers = main.querySelector('.answers')
+  const none = main.querySelector('.none')
+  const extra = main.querySelector('[data-part="extra"]')
+  const addButton = extra.querySelector('[data-action="add"]')
+  const panel = extra.querySelector('[data-part="panel"]')
+  const titleField = fields['extra-title']
+  const extraError = panel.querySelector('.warn')
+
+  const showPanel = (open) => {
+    panel.hidden = !open
+    addButton.hidden = open
+    titleField.value = ''
+    fields['extra-type'].value = 'text'
+    extraError.textContent = ''
+  }
+  const showQuestionTools = () => {
+    const empty = entry.answers.length === 0
+    none.hidden = isPast() || !empty
+    extra.hidden = !isPast()
+    extra.querySelector('[data-part="no-questions"]').hidden = !empty
+    for (const button of answers.querySelectorAll('[data-action="drop"]')) button.hidden = !isPast()
+  }
+
   const showDate = () => {
     yesterday.hidden = !offerYesterday || stored || entry.date !== from
     const isToday = entry.date === today()
@@ -1126,8 +1151,9 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     fields.date.value = entry.date
     main.querySelector('[data-part="weekday"]').textContent = dayName(entry.date)
     main.querySelector('[data-part="old"]').hidden = !stored || entry.date >= today()
+    showPanel(false)
+    showQuestionTools()
   }
-  showDate()
 
   const save = autosave(() => saver.put(session, entry), warning)
   function keep() {
@@ -1138,10 +1164,73 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     save()
   }
 
-  const answers = main.querySelector('.answers')
-  for (const answer of entry.answers) answers.append(answerSection(answer, keep))
-  const none = main.querySelector('.none')
-  none.hidden = entry.answers.length > 0
+  // Въпрос с отговора му и „Махни въпроса“ под него
+  function daySection(answer) {
+    const section = answerSection(answer, keep)
+    const drop = document.createElement('button')
+    drop.type = 'button'
+    drop.className = 'plain drop'
+    drop.dataset.action = 'drop'
+    drop.textContent = 'Махни въпроса'
+    drop.addEventListener('click', async () => {
+      // Без отговор изчезва веднага; с отговор пита
+      if (isAnswered(answer)) {
+        const from = screen
+        if (await ask('drop-answer', `Да махна ли „${answer.title}“?`) !== 'yes' || from !== screen) return
+      }
+      entry.answers.splice(entry.answers.indexOf(answer), 1)
+      section.remove()
+      showQuestionTools()
+      keep()
+    })
+    section.append(drop)
+    return section
+  }
+
+  function add(question) {
+    const section = daySection(addQuestionTo(entry, question))
+    answers.append(section)
+    showPanel(false)
+    showQuestionTools()
+    keep()
+    section.scrollIntoView({ block: 'nearest' })
+  }
+  // Връща дали е имало какво да се добави
+  function addTyped() {
+    const title = cleanTitle(titleField.value)
+    if (title) add({ id: crypto.randomUUID(), title, type: fields['extra-type'].value })
+    return title !== ''
+  }
+
+  addButton.addEventListener('click', () => {
+    showPanel(true)
+    const mine = missingFrom(entry, questions)
+    panel.querySelector('[data-part="mine"]').hidden = !mine.length
+    panel.querySelector('.mine').replaceChildren(...mine.map((question) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'plain'
+      button.textContent = titleOf(question)
+      button.addEventListener('click', () => add(question))
+      return button
+    }))
+    panel.scrollIntoView({ block: 'nearest' })
+  })
+  const submitTyped = () => {
+    if (!addTyped()) extraError.textContent = 'Напиши въпроса.'
+  }
+  panel.querySelector('[data-action="add-new"]').addEventListener('click', submitTyped)
+  titleField.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') submitTyped()
+  })
+  panel.querySelector('[data-action="add-cancel"]').addEventListener('click', () => showPanel(false))
+  // Както във „Въпроси“: написаният нов въпрос се добавя и при излизане, и при заключване
+  onLeave = () => {
+    if (!panel.hidden && isPast()) addTyped()
+  }
+
+  for (const answer of entry.answers) answers.append(daySection(answer))
+  showDate()
   none.querySelector('button').addEventListener('click', () => showQuestions(session))
 
   // Натискане на Enter в полето за дата не бива да презарежда страницата
@@ -1173,7 +1262,7 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
     })
   })
 
-  days.addEventListener('click', () => showDiary(session))
+  days.addEventListener('click', () => leave(() => showDiary(session)))
   onAction('delete', async () => {
     const from = screen
     const answer = await ask('delete-entry', `Да изтрия ли записа за ${dayName(entry.date)}?`)
