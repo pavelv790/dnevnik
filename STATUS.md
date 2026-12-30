@@ -28,8 +28,11 @@ Last updated: 2026-12-30.
 - Rename „Пълно копие“ -> „Копие и възстановяване“ and step 3г: DONE, checked on the computer (375 and 320 px, invented data), „Версия 5“. Committed with the owner's „да“ on 2026-12-30. Waiting: upload by the owner, phone check (in a past day add from own questions / a new one, „Махни въпроса“ empty and answered; do not ask him to delete real entries: use a test question).
 - Step 4 offers „За четене (Word)“ (.docx) and „Обикновен текст“; periods and private-answer rule apply to both. Details in `SPEC.md`. Order unchanged: 3г, 3д, 4, 6. Step 4 goes in a new conversation with Opus.
 
+## Sticky „Назад“ / „Всички дни“ (owner, 2026-12-30)
+- Phone check of „Версия 5“ by the owner: all OK. He then asked for stuck buttons: DONE in the top header (`SPEC.md`, „Залепени бутони“), checked on the computer (375 and 320 px, invented data), „Версия 6“. Committed with the owner's „да“ on 2026-12-30. Waiting: upload by the owner, phone check of „Версия 6“ (stuck buttons while scrolling, also with the keyboard open).
+
 ## Next conversation
-- Ask for the phone check of „Версия 5“, then step 3д (search, Sonnet; `SPEC.md`, „Търсачка“; only open detail: how much text around a match). Then step 4 (Opus, new conversation), then 6.
+- Ask for the phone check of „Версия 6“ (also of „Версия 5“ already confirmed OK, do not ask again), then step 3д (search, Sonnet; `SPEC.md`, „Търсачка“; only open detail: how much text around a match, show an example and ask). Then step 4 (Opus, new conversation), then 6.
 
 ## Facts to remember
 - Phone: Samsung. Bulgarian dictation via Google voice typing works only online.

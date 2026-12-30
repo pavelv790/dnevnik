@@ -9,6 +9,8 @@ import { RELEASE } from './release.js'
 import * as vault from './vault.js'
 
 const main = document.querySelector('main')
+// Мястото в залепената горна лента за „Назад“ / „Всички дни“
+const nav = document.getElementById('nav')
 const NAMES = {
   pin: { field: 'ПИН', fresh: 'Нов ПИН', current: 'Сегашен ПИН', forgot: 'Забравих ПИН-а', wrong: 'Грешен ПИН.' },
   password: { field: 'Парола', fresh: 'Нова парола', current: 'Сегашна парола', forgot: 'Забравих паролата', wrong: 'Грешна парола.' },
@@ -68,10 +70,17 @@ function showToday() {
   }).format(new Date())
 }
 
+function setNav(button) {
+  nav.replaceChildren(...(button ? [button] : []))
+  document.querySelector('header h1').hidden = !!button
+}
+
 // Сменя екрана. Старият изчезва изцяло, заедно с всичко написано в него.
 function show(name, { lockOnLeave = true, session = null } = {}) {
   main.replaceChildren(copyOf(name))
   if (!HIDES_TEXT) for (const input of main.querySelectorAll('input.secret')) input.type = 'password'
+  // Бутонът за връщане отива в горната лента, за да се вижда и при превъртане; там замества заглавието
+  setNav(main.querySelector('[data-action="back"], [data-action="days"]'))
   screen += 1
   openSession = session
   onLeave = null
@@ -92,7 +101,8 @@ function leave(work) {
 
 const text = (name, value) => { main.querySelector(`[data-text="${name}"]`).textContent = value }
 const onAction = (name, work) =>
-  main.querySelector(`[data-action="${name}"]`).addEventListener('click', work)
+  (main.querySelector(`[data-action="${name}"]`) ?? nav.querySelector(`[data-action="${name}"]`))
+    .addEventListener('click', work)
 
 function setNumeric(input, numeric) {
   if (numeric) input.inputMode = 'numeric'
@@ -287,7 +297,7 @@ function showLockForm(mode, raw, session) {
   revealToggle(form)
 
   if (mode === 'change') onAction('back', () => showSettings(session))
-  else main.querySelector('[data-action="back"]').remove()
+  else setNav(null)
   if (mode === 'create') main.querySelector('[data-action="cancel"]').remove()
   else onAction('cancel', () => (mode === 'change' ? showSettings(session) : showLocked()))
 
@@ -1097,7 +1107,7 @@ function listRows(section, answer, keep) {
 function showEntry(session, entry, { stored, offerYesterday, questions, notice, warning, reminder, damaged }) {
   show('entry', { session })
   settingsBack = () => openDay(session, entry.date)
-  const days = main.querySelector('[data-action="days"]')
+  const days = nav.querySelector('[data-action="days"]')
   const form = main.querySelector('form')
   const fields = form.elements
   const error = main.querySelector('.error')
