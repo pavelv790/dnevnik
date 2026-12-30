@@ -84,6 +84,7 @@ Last updated: 2026-12-30.
 - Confirmed by the owner: 1) „Версия 28“ shown; 2) the „Резервно копие и възстановяване“ button and screen; 3) the „Направи резервно копие“ dialog and „Отказ“; 4) the guide section.
 - Owner decided during the check (do not re-ask): a) hide the header „Настройки“ button on the „Настройки“ screen; b) rename „Само за мен“ to „Лично“ everywhere in the UI (texts only, stored records untouched).
 - „Версия 29“ BUILT: both changes, committed with the owner's approval. Waiting: upload by the owner, then in a NEW conversation the phone check (header on „Настройки“; „Лично“ under an answer, in „Въпроси“, in the copy dialog, in the guide).
+- Phone check of „Версия 29“ (2026-12-30; upload confirmed with git), confirmed by the owner: 1) „Версия 29“ shown and no „Настройки“ button in the header on the „Настройки“ screen. 2) „Винаги „Лично““ in „Въпроси“ and „Лично“ under answers in the entry. 3) the „Направи резервно копие“ dialog says „личните отговори“ and „Отказ“ closes it. 4) the guide section „„Лично“ и заключване“. The phone check of „Версия 29“ is COMPLETE; nothing is waiting from the owner.
 
 ## Next
 - The approved plan (incl. step 7) is finished. Later ideas (not planned, `SPEC.md` section 3): short weekly review, link with `Ментор`.
