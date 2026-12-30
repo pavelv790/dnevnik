@@ -42,8 +42,10 @@ Last updated: 2026-12-30.
 - DONE, „Версия 9“, decisions in `SPEC.md`, „Изпращане (30.12.2026)“. Do not re-ask. Checked on the computer with invented data (375 and 320 px, offline; copy and restore re-checked, their code was touched). NOT checked: the real share window, Viber/email, a real download on the phone, opening the .docx in real Word (no Word on the computer; valid zip/XML and opens with python-docx).
 - Committed with the owner's approval. Waiting: upload by the owner, phone check (send „Обикновен текст“ and „уеб страница“ to himself; save a Word file and open it on the phone and the computer; a private answer is absent by default). No deleting of real entries.
 
+- Phone check of „Версия 9“ by the owner 2026-12-30: all works; only the title „Изпращане“ was unclear. Renamed to „Изпрати или запази записи“ (his choice), checked on the computer (375 and 320 px), „Версия 10“.
+
 ## Next conversation
-- Phone check of „Версия 9“, then step 6 (Sonnet, new conversation): less space above the first question, screen stays awake while writing, mood chart. Its details are NOT decided: ask one by one.
+- Waiting: upload by the owner, phone check of „Версия 10“ (the new name only). Then step 6 (Sonnet, new conversation): less space above the first question, screen stays awake while writing, mood chart. Its details are NOT decided: ask one by one.
 
 ## Facts to remember
 - Phone: Samsung. Bulgarian dictation via Google voice typing works only online.

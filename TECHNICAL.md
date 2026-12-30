@@ -59,6 +59,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 - `meta['copy']` = sealed date of the last copy (not set by the safety copy or by a restore). `copyReminder`: quiet row on today's entry after `REMIND_AFTER` = 7 days (owner), hidden with no entries.
 
 ## Sending (step 4, `docs/send.js`)
+- The button and screen title are „Изпрати или запази записи“ (owner, 2026-12-30; „Изпращане“ was unclear). „Изпращане“ elsewhere in these notes means this screen.
 - `selectDays(entries, chosen)` is the ONLY place that decides what leaves the diary; the three makers (`FORMATS`: word, html, text) receive only its result. `chosen` = Set of answer objects ticked by the owner. Omitted private answers leave no trace (no title, no empty day; the file name and title come from the days in the file). Included ones get „(само за мен)“ after the title: `Ментор` must never send those to an AI.
 - `showSend`: nothing is stored; ticks are cleared on period change, after every send/save and by locking. With ticks, dialog `send-private` shows the full text again before the file is given.
 - `exposedIn`: old answers not marked private to a question that is now „Винаги „Само за мен““ do go into the file (old days are never changed, owner), so the screen warns.
