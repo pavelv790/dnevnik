@@ -92,3 +92,4 @@ Last updated: 2026-12-30.
 - Owner disliked the ruby; asked for variant „В“ (wine red #862626 / #d47a7a), „Версия 22“. Committed with the owner's „да“. Waiting: upload by the owner, phone check of „Версия 22“ (replaces the check of 21; points 2-4 still unconfirmed).
 - Owner asked for a darker, saturated „royal“ red; chose variant „Е“ (#6d0010 / #d9475a), „Версия 23“. Committed with the owner's „да“. Waiting: upload by the owner, phone check of „Версия 23“ (replaces 21/22; points 2-4 still unconfirmed).
 - Owner wants the red not to stand out; rejected muted/grey variants, chose a darker „Л“ (#45000d / #ad3545), „Версия 24“. Committed with the owner's „да“. Waiting: upload by the owner, phone check of „Версия 24“ (points 2-4 still unconfirmed).
+- Owner likes „Л“ in DARK theme (keep #ad3545); for LIGHT chose „П“ (#862626), „Версия 25“. Committed with the owner's „да“. Waiting: upload by the owner, phone check of „Версия 25“ (points 2-4 still unconfirmed).
