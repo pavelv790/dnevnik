@@ -16,6 +16,7 @@ let locksOnLeave = false
 let screen = 0 // расте при всяка смяна на екрана
 let openSession = null // отключеният дневник на екрана; null = заключено
 let settingsBack = null // къде връща „Назад“ от „Настройки“: последният отворен ден или списъкът
+const openMonths = new Set() // отворените месеци във „Всички дни“; до заключването
 let onLeave = null // какво да се довърши, преди екранът да се смени или заключи
 const saver = createSaver(vault.saveEntry)
 const questionSaver = createSaver((session, { questions }) => vault.saveQuestions(session, questions))
@@ -67,7 +68,10 @@ function show(name, { lockOnLeave = true, session = null } = {}) {
   screen += 1
   openSession = session
   onLeave = null
-  if (!session) settingsBack = null
+  if (!session) {
+    settingsBack = null
+    openMonths.clear()
+  }
   lockNow.hidden = settings.hidden = !session
   locksOnLeave = lockOnLeave
   showToday()
@@ -319,6 +323,23 @@ function monthName(date) {
   return `${month[0].toLocaleUpperCase('bg')}${month.slice(1)} ${date.slice(0, -6)}`
 }
 
+// Докосване показва или скрива дните на месеца
+function monthButton(month, list) {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.textContent = month
+  const showDays = () => {
+    list.hidden = !openMonths.has(month)
+    button.setAttribute('aria-expanded', String(!list.hidden))
+  }
+  button.addEventListener('click', () => {
+    if (!openMonths.delete(month)) openMonths.add(month)
+    showDays()
+  })
+  showDays()
+  return button
+}
+
 const DAMAGED = (count) => (count === 1
   ? '1 запис е повреден и не може да се отвори. Не е изтрит.'
   : `${count} записа са повредени и не могат да се отворят. Не са изтрити.`)
@@ -381,8 +402,8 @@ function showDiary(session, notice = '') {
       if (monthName(entry.date) !== month) {
         month = monthName(entry.date)
         const heading = document.createElement('h2')
-        heading.textContent = month
         list = document.createElement('ul')
+        heading.append(monthButton(month, list))
         days.append(heading, list)
       }
       const button = document.createElement('button')
@@ -711,7 +732,7 @@ function showEntry(session, entry, { stored, offerYesterday, questions, notice, 
   const showDate = () => {
     yesterday.hidden = !offerYesterday || stored || entry.date !== from
     const isToday = entry.date === today()
-    days.textContent = isToday ? 'Всички дни' : '‹ Назад'
+    days.textContent = isToday ? 'Всички дни' : 'Назад'
     fields.date.value = entry.date
     main.querySelector('[data-part="weekday"]').textContent = dayName(entry.date)
     main.querySelector('[data-part="old"]').hidden = !stored || entry.date >= today()
