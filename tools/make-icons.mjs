@@ -11,9 +11,9 @@ const temp = mkdtempSync(join(tmpdir(), 'dnevnik-icons-'))
 
 // В maskable рисунката е по-дребна: телефонът изрязва ъглите
 for (const [name, source, size] of [
-  ['diary-192', 'icon.svg', 192],
-  ['diary-512', 'icon.svg', 512],
-  ['diary-maskable-512', 'icon-maskable.svg', 512],
+  ['wood-192', 'icon.svg', 192],
+  ['wood-512', 'icon.svg', 512],
+  ['wood-maskable-512', 'icon-maskable.svg', 512],
 ]) {
   const svg = readFileSync(new URL(source, import.meta.url), 'utf8')
   const page = join(temp, `${name}.html`)
