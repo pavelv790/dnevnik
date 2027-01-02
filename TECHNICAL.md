@@ -109,7 +109,7 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 ## Offline and updates
 - `sw.js` precaches `FILES` and serves cache-first. Cache name `dnevnik-<hash of docs/ except sw.js>`.
 - After ANY change in `docs/`: `npm run stamp`, and add new files to `FILES`. Tests fail otherwise.
-- `release.js` holds the number shown in „Настройки“ („Версия N“). `npm run stamp` writes it: last committed number + 1, once per commit; it does nothing when `docs/` is unchanged. Tell the owner the number to expect before a phone check.
+- `release.js` holds the number shown in „Меню“ („Версия N“). `npm run stamp` writes it: last committed number + 1, once per commit; it does nothing when `docs/` is unchanged. Tell the owner the number to expect before a phone check.
 - No `skipWaiting`: a new version takes over after the app is fully closed and reopened.
 
 ## Shared origin (owner's other apps)
@@ -125,6 +125,6 @@ Spec: `SPEC.md` (Bulgarian, approved). State: `STATUS.md`.
 PIN is digits only. Scores (big and per thing) are 1..10 (owner); `amount` has no limit (only drawing stops at 1e300). A question without text is not stored (owner approved). No limit on the number or length of questions. `ITERATIONS` = 1,000,000 (delay per attempt). No limit on attempts, lengths or entries.
 
 ## In-app guide
-„Ръководство“ is its own screen (template `guide` in `index.html`), opened from „Настройки“.
+„Ръководство“ is its own screen (template `guide` in `index.html`), opened from „Меню“.
 
 Version 18 (owner): the text is grouped into native `<details class="topic">` sections (all closed on every opening, styled like the day rows). Put new guide text inside the matching section. The download paragraph has its own section and quotes the copy screen message in full (owner's wording): keep it in step with `app.js`.

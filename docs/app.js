@@ -27,8 +27,8 @@ let lock // заключването, както е записано в теле
 let locksOnLeave = false
 let screen = 0 // расте при всяка смяна на екрана
 let openSession = null // отключеният дневник на екрана; null = заключено
-let settingsBack = null // къде връща „Назад“ от „Настройки“: последният отворен ден или списъкът
-let backupBack = null // къде връща „Назад“ от резервното копие; null = в „Настройки“
+let settingsBack = null // къде връща „Назад“ от „Меню“: последният отворен ден или списъкът
+let backupBack = null // къде връща „Назад“ от резервното копие; null = в „Меню“
 // Започнатото възстановяване: { file, choice, safety, atSafety }. Чака и при заключване, затова пази
 // само файла и избора, без текст от записите.
 let restoring = null
@@ -124,7 +124,7 @@ function show(name, { lockOnLeave = true, session = null } = {}) {
     searched = ''
   } else if (!name.startsWith('restore')) restoring = null
   lockNow.hidden = !session
-  // На самия екран „Настройки“ бутонът към него не би направил нищо
+  // На самия екран „Меню“ бутонът към него не би направил нищо
   settings.hidden = !session || name === 'settings'
   locksOnLeave = lockOnLeave
   showToday()

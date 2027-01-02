@@ -140,3 +140,6 @@ Last updated: 2026-12-31.
 ## Icon background 2027-01-01 (separate from step 8)
 - Owner chose „Б · Светло дърво“ (light wood desk, book unchanged) to TRY first; fallback if disliked: „Златен залез“ (no desk, soft golden glow behind the book, no rays; centre #fff, #fffbe4, edges #ffd98a -> #d99a55).
 - Applied as `docs/icons/wood-*.png`, version 32; old ones in `archive/old-icon-2/`. Committed alone, without the unfinished step 8. Waiting: upload by the owner, phone check of the icon.
+
+## Rename „Настройки“ -> „Меню“ (2027-01-02, owner), „Версия 33“
+- UI texts only. Committed alone (without the unfinished step 8) and pushed at the owner's request. Waiting: phone check of „Версия 33“ (header button and screen say „Меню“).
